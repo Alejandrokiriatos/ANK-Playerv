@@ -4,6 +4,7 @@ import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,6 +12,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,6 +27,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
@@ -37,6 +41,8 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     val context = LocalContext.current
     var playbackError by remember(uri) { mutableStateOf<String?>(null) }
     var subtitleStatus by remember(uri) { mutableStateOf("Subtítulos integrados") }
+    var showSpeedMenu by remember { mutableStateOf(false) }
+    var playbackSpeed by remember(uri) { mutableStateOf(1f) }
 
     val activePlayer = remember(uri) {
         ExoPlayer.Builder(context).build().apply {
@@ -204,11 +210,32 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
             )
             TrackAction(
                 label = "CARGAR",
-                modifier = Modifier.weight(0.78f),
+                modifier = Modifier.weight(0.72f),
                 onClick = {
                     subtitlePicker.launch(arrayOf("*/*"))
                 }
             )
+            Box(modifier = Modifier.weight(0.92f)) {
+                TrackAction(
+                    label = "${playbackSpeed}X",
+                    onClick = { showSpeedMenu = true }
+                )
+                DropdownMenu(
+                    expanded = showSpeedMenu,
+                    onDismissRequest = { showSpeedMenu = false }
+                ) {
+                    listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { speed ->
+                        DropdownMenuItem(
+                            text = { Text("${speed}X") },
+                            onClick = {
+                                activePlayer.setPlaybackParameters(PlaybackParameters(speed))
+                                playbackSpeed = speed
+                                showSpeedMenu = false
+                            }
+                        )
+                    }
+                }
+            }
         }
 
         Text(
@@ -298,6 +325,15 @@ private fun showTrackDialog(
 ) {
     val hasTracks = player.currentTracks.groups.any { group: Tracks.Group ->
         group.type == trackType && group.isSupported
+    }
+    if (!hasTracks) {
+        val message = if (trackType == C.TRACK_TYPE_AUDIO) {
+            "No hay pistas de audio adicionales."
+        } else {
+            "No hay subtítulos integrados en este vídeo."
+        }
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        return
     }
     TrackSelectionDialogBuilder(context, title, player, trackType)
         .setShowDisableOption(trackType == C.TRACK_TYPE_TEXT)
