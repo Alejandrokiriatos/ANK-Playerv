@@ -5,19 +5,26 @@ ANK Player is an Android-first video player built with Kotlin, Jetpack Compose a
 ## Project identity
 - App name: ANK Player
 - Android application ID: com.ank.player
-- Development version: 0.1.1
+- Development version: 0.2.0
 - Minimum Android version: Android 6.0 (API 23)
 
 ## Implemented foundation
-- Native Android application with a custom ANK interface.
+- Native Android application with a custom ANK interface and launcher icon.
 - Open local video files through Android's Storage Access Framework.
+- Immersive full-screen playback with controls inside the video surface.
+- Double-tap seeking (10 seconds back/forward).
 - Playback powered by AndroidX Media3 / ExoPlayer.
+- Built-in Media3 controls for playback speed and supported audio track selection.
+- External subtitle files: SRT, WebVTT, SSA and TTML.
 - Persistent local list of the 12 most recently opened videos.
-- Select embedded audio tracks and subtitle tracks.
-- Load external subtitle files in SRT, WebVTT, SSA and TTML formats.
-- Adjust playback speed from 0.5x to 2.0x.
-- No broad storage permission is required for files selected by the user.
+- Device video library built from MediaStore, grouped by original relative folder path.
+- Library supports video/folder views, search, rescanning and opening a video directly.
 - GitHub Actions builds a debug APK and publishes it as a workflow artifact.
+
+## Storage access
+The library requests the platform's video media permission at runtime. On Android 13 and later this uses READ_MEDIA_VIDEO; Android 14 and later also handles selected-video access. On Android 12 and earlier it uses READ_EXTERNAL_STORAGE.
+
+The MediaStore-based library lists shared media indexed by Android. It does not bypass Android's private app-storage restrictions, such as inaccessible app-specific directories under Android/data. Files that an app saves into public shared folders and that Android indexes can appear under their real relative folder path.
 
 ## Build
 Open this repository in Android Studio and let Gradle sync.
@@ -38,4 +45,4 @@ The first engine is Media3. Actual file compatibility depends on the Android dev
 The application ID must remain com.ank.player. A private release keystore must be created and backed up before the first signed release. Never commit the keystore or its passwords to this repository. Every future release must use the same signing key to update an installed copy without uninstalling it.
 
 ## Development status
-The initial video playback, recent-history, audio-track and external-subtitle flows are implemented. They still require on-device functional testing. Gesture controls, advanced library management, additional engines and the in-app updater remain planned.
+The 0.2.0 library and immersive-player code is now in the repository. It still requires a successful CI build and functional testing on a physical Android phone, especially with public Telegram/WhatsApp folders, selected-video permission, rotation and fullscreen controls.
