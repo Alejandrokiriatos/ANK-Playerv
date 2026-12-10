@@ -1,5 +1,6 @@
 package com.ank.player
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.database.Cursor
@@ -13,9 +14,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.ank.player.ui.HomeScreen
 import com.ank.player.ui.PlayerScreen
 import com.ank.player.ui.RecentVideo
+import com.ank.player.ui.VideoLibraryScreen
 import com.ank.player.ui.theme.ANKPlayerTheme
 
 private const val LIBRARY_PREFERENCES = "ank_player_library"
@@ -37,19 +41,39 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ANKPlayerApp(initialVideo: Uri?) {
     val context = LocalContext.current
+    val activity = context as? Activity
     var selectedVideo by remember { mutableStateOf<Uri?>(null) }
+    var showLibrary by remember { mutableStateOf(false) }
+    var returnToLibrary by remember { mutableStateOf(false) }
     var recentVideos by remember {
         mutableStateOf(loadRecentVideos(context))
     }
 
-    fun openSelectedVideo(uri: Uri) {
+    DisposableEffect(selectedVideo) {
+        val window = activity?.window
+        val controller = window?.let {
+            WindowCompat.getInsetsController(it, it.decorView)
+        }
+
+        if (selectedVideo != null) {
+            controller?.systemBarsBehavior =
+                WindowInsetsCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller?.hide(WindowInsetsCompat.Type.systemBars())
+        }
+
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    fun openSelectedVideo(uri: Uri, fromLibrary: Boolean = false) {
         try {
             context.contentResolver.takePersistableUriPermission(
                 uri,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
         } catch (_: SecurityException) {
-            // Some providers grant only temporary access; playback can still proceed.
+            // MediaStore entries and some providers do not grant persistable URI access.
         }
 
         val recent = (listOf(RecentVideo(uri, displayName(context, uri))) +
@@ -62,6 +86,8 @@ private fun ANKPlayerApp(initialVideo: Uri?) {
             .putString(RECENT_VIDEO_URIS, recent.joinToString("\n") { it.uri.toString() })
             .apply()
 
+        returnToLibrary = fromLibrary
+        showLibrary = false
         selectedVideo = uri
     }
 
@@ -79,17 +105,35 @@ private fun ANKPlayerApp(initialVideo: Uri?) {
         videoPicker.launch(arrayOf("video/*"))
     }
 
-    if (selectedVideo == null) {
-        HomeScreen(
-            onOpenVideo = openVideo,
-            recentVideos = recentVideos,
-            onOpenRecent = { uri -> openSelectedVideo(uri) }
-        )
-    } else {
-        PlayerScreen(
-            uri = selectedVideo!!,
-            onBack = { selectedVideo = null }
-        )
+    when {
+        selectedVideo != null -> {
+            PlayerScreen(
+                uri = selectedVideo!!,
+                onBack = {
+                    selectedVideo = null
+                    if (returnToLibrary) {
+                        showLibrary = true
+                        returnToLibrary = false
+                    }
+                }
+            )
+        }
+
+        showLibrary -> {
+            VideoLibraryScreen(
+                onBack = { showLibrary = false },
+                onOpenVideo = { uri -> openSelectedVideo(uri, fromLibrary = true) }
+            )
+        }
+
+        else -> {
+            HomeScreen(
+                onOpenVideo = openVideo,
+                onOpenLibrary = { showLibrary = true },
+                recentVideos = recentVideos,
+                onOpenRecent = { uri -> openSelectedVideo(uri) }
+            )
+        }
     }
 }
 
