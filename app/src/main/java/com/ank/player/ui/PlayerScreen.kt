@@ -165,6 +165,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     player = activePlayer
                     useController = true
                     controllerAutoShow = true
+                    keepScreenOn = true
                     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                 }
             },
