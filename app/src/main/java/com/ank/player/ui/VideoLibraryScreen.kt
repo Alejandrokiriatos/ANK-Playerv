@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Size
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
