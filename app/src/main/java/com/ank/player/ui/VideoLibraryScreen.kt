@@ -1,12 +1,14 @@
 package com.ank.player.ui
 
 import android.Manifest
+import android.graphics.Bitmap
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,10 +21,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -202,12 +207,31 @@ fun VideoLibraryScreen(
             }
         } else {
             if (!access.fullAccess) {
-                Text(
-                    text = "Acceso limitado: solo aparecen los vídeos que has permitido.",
-                    color = Color(0xFFFFD28A),
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Acceso limitado: solo aparecen los vídeos autorizados.",
+                        color = Color(0xFFFFD28A),
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            permissionLauncher.launch(videoPermissions())
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF243B52),
+                            contentColor = LibraryAccent
+                        ),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                        shape = RoundedCornerShape(9.dp)
+                    ) {
+                        Text("CAMBIAR", fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 Spacer(Modifier.height(9.dp))
             }
 
@@ -420,12 +444,12 @@ private fun VideoRow(video: LibraryVideo, onClick: () -> Unit) {
     ) {
         Box(
             modifier = Modifier
-                .size(width = 63.dp, height = 48.dp)
+                .size(width = 76.dp, height = 54.dp)
                 .clip(RoundedCornerShape(9.dp))
                 .background(Color(0xFF1D344A)),
             contentAlignment = Alignment.Center
         ) {
-            Text("▶", color = LibraryAccent, fontSize = 19.sp)
+            VideoThumbnail(video)
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -505,5 +529,37 @@ private fun formatSize(sizeBytes: Long): String {
         String.format("%.1f GB", megabytes / 1024)
     } else {
         String.format("%.0f MB", megabytes)
+    }
+}
+
+
+@Composable
+private fun VideoThumbnail(video: LibraryVideo) {
+    val context = LocalContext.current
+    val thumbnail by produceState<Bitmap?>(initialValue = null, key1 = video.uri) {
+        value = withContext(Dispatchers.IO) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                runCatching {
+                    context.contentResolver.loadThumbnail(
+                        video.uri,
+                        Size(180, 120),
+                        null
+                    )
+                }.getOrNull()
+            } else {
+                null
+            }
+        }
+    }
+
+    if (thumbnail != null) {
+        Image(
+            bitmap = thumbnail!!.asImageBitmap(),
+            contentDescription = video.name,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        Text("▶", color = LibraryAccent, fontSize = 19.sp)
     }
 }
