@@ -1,6 +1,8 @@
 package com.ank.player.ui
 
+import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,8 +27,17 @@ private val AnkBackground = Color(0xFF080B13)
 private val AnkCyan = Color(0xFF42D9FF)
 private val MutedText = Color(0xFFA5B1C2)
 
+data class RecentVideo(
+    val uri: Uri,
+    val displayName: String
+)
+
 @Composable
-fun HomeScreen(onOpenVideo: () -> Unit) {
+fun HomeScreen(
+    onOpenVideo: () -> Unit,
+    recentVideos: List<RecentVideo>,
+    onOpenRecent: (Uri) -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -239,6 +250,64 @@ fun HomeScreen(onOpenVideo: () -> Unit) {
             fontSize = 11.sp,
             lineHeight = 16.sp
         )
+
+        if (recentVideos.isNotEmpty()) {
+            Spacer(Modifier.height(28.dp))
+
+            Text(
+                text = "REPRODUCIDOS RECIENTEMENTE",
+                color = MutedText,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.5.sp
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            recentVideos.forEach { recent ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 9.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF131D2B))
+                        .clickable { onOpenRecent(recent.uri) }
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(Color(0xFF203B52)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("▶", color = AnkCyan, fontSize = 15.sp)
+                    }
+
+                    Spacer(Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = recent.displayName,
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = "VÍDEO LOCAL",
+                            color = Color(0xFF8292A8),
+                            fontSize = 9.sp,
+                            letterSpacing = 1.1.sp
+                        )
+                    }
+
+                    Text("›", color = AnkCyan, fontSize = 25.sp)
+                }
+            }
+        }
 
         Spacer(Modifier.height(34.dp))
 
