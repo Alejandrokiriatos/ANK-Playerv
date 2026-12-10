@@ -3,6 +3,7 @@ package com.ank.player.ui
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -26,7 +27,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     val context = LocalContext.current
     var playbackError by remember(uri) { mutableStateOf<String?>(null) }
 
-    val player = remember(uri) {
+    val activePlayer = remember(uri) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(uri))
             prepare()
@@ -34,7 +35,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
         }
     }
 
-    DisposableEffect(player) {
+    DisposableEffect(activePlayer) {
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 playbackError = error.localizedMessage
@@ -42,11 +43,11 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
             }
         }
 
-        player.addListener(listener)
+        activePlayer.addListener(listener)
 
         onDispose {
-            player.removeListener(listener)
-            player.release()
+            activePlayer.removeListener(listener)
+            activePlayer.release()
         }
     }
 
@@ -70,6 +71,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                 fontSize = 34.sp,
                 lineHeight = 34.sp,
                 modifier = Modifier
+                    .clickable(onClick = onBack)
                     .padding(end = 14.dp)
             )
 
@@ -100,14 +102,14 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
         AndroidView(
             factory = { viewContext ->
                 PlayerView(viewContext).apply {
-                    player = this@apply.player
+                    player = activePlayer
                     useController = true
                     controllerAutoShow = true
                     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                 }
             },
             update = { playerView ->
-                playerView.player = player
+                playerView.player = activePlayer
             },
             modifier = Modifier
                 .fillMaxWidth()
