@@ -1,0 +1,509 @@
+package com.ank.player.ui
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ank.player.library.LibraryVideo
+import com.ank.player.library.VideoLibraryRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private val LibraryBackground = Color(0xFF080B13)
+private val LibraryCard = Color(0xFF131D2B)
+private val LibraryMuted = Color(0xFF98A8BD)
+private val LibraryAccent = Color(0xFF42D9FF)
+
+private data class VideoAccess(
+    val allowed: Boolean,
+    val fullAccess: Boolean
+)
+
+private data class VideoFolder(
+    val path: String,
+    val videos: List<LibraryVideo>
+)
+
+@Composable
+fun VideoLibraryScreen(
+    onBack: () -> Unit,
+    onOpenVideo: (android.net.Uri) -> Unit
+) {
+    val context = LocalContext.current
+    var access by remember { mutableStateOf(readVideoAccess(context)) }
+    var videos by remember { mutableStateOf(emptyList<LibraryVideo>()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+    var folderMode by remember { mutableStateOf(false) }
+    var selectedFolder by remember { mutableStateOf<String?>(null) }
+    var searchText by remember { mutableStateOf("") }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        access = readVideoAccess(context)
+        refreshKey++
+    }
+
+    BackHandler {
+        if (selectedFolder != null) {
+            selectedFolder = null
+        } else {
+            onBack()
+        }
+    }
+
+    LaunchedEffect(access.allowed, refreshKey) {
+        if (access.allowed) {
+            loading = true
+            error = null
+            try {
+                videos = withContext(Dispatchers.IO) {
+                    VideoLibraryRepository.scan(context)
+                }
+            } catch (exception: Exception) {
+                error = exception.localizedMessage ?: "No se pudo leer la biblioteca multimedia."
+            } finally {
+                loading = false
+            }
+        } else {
+            videos = emptyList()
+        }
+    }
+
+    val folders = remember(videos) {
+        videos.groupBy { it.folder }
+            .map { (path, folderVideos) -> VideoFolder(path, folderVideos) }
+            .sortedBy { it.path.lowercase() }
+    }
+
+    val visibleVideos = remember(videos, selectedFolder, searchText) {
+        videos.filter { video ->
+            (selectedFolder == null || video.folder == selectedFolder) &&
+                (searchText.isBlank() ||
+                    video.name.contains(searchText, ignoreCase = true) ||
+                    video.folder.contains(searchText, ignoreCase = true))
+        }
+    }
+
+    val visibleFolders = remember(folders, searchText) {
+        folders.filter { it.path.contains(searchText, ignoreCase = true) }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LibraryBackground)
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "‹",
+                color = LibraryAccent,
+                fontSize = 34.sp,
+                modifier = Modifier
+                    .clickable {
+                        if (selectedFolder != null) selectedFolder = null else onBack()
+                    }
+                    .padding(end = 14.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "MI BIBLIOTECA",
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.sp,
+                    letterSpacing = 0.7.sp
+                )
+                Text(
+                    text = if (access.allowed) "${videos.size} vídeos encontrados" else "Biblioteca del dispositivo",
+                    color = LibraryMuted,
+                    fontSize = 11.sp
+                )
+            }
+            Text(
+                text = "↻",
+                color = LibraryAccent,
+                fontSize = 25.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable {
+                        access = readVideoAccess(context)
+                        if (access.allowed) refreshKey++
+                    }
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
+
+        if (!access.allowed) {
+            Surface(
+                color = LibraryCard,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(20.dp)) {
+                    Text(
+                        text = "ANK necesita acceso a tus vídeos",
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Con tu permiso, buscará los vídeos compartidos del teléfono y los ordenará por las carpetas en las que están guardados.",
+                        color = LibraryMuted,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    Button(
+                        onClick = {
+                            permissionLauncher.launch(videoPermissions())
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LibraryAccent,
+                            contentColor = Color(0xFF06131B)
+                        ),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text("PERMITIR ACCESO A VÍDEOS", fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            }
+        } else {
+            if (!access.fullAccess) {
+                Text(
+                    text = "Acceso limitado: solo aparecen los vídeos que has permitido.",
+                    color = Color(0xFFFFD28A),
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp
+                )
+                Spacer(Modifier.height(9.dp))
+            }
+
+            Surface(
+                color = LibraryCard,
+                shape = RoundedCornerShape(13.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                BasicTextField(
+                    value = searchText,
+                    onValueChange = { searchText = it },
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        color = Color.White,
+                        fontSize = 14.sp
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 15.dp, vertical = 13.dp),
+                    decorationBox = { innerTextField ->
+                        Box {
+                            if (searchText.isEmpty()) {
+                                Text("Buscar vídeo o carpeta...", color = LibraryMuted, fontSize = 14.sp)
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+            }
+
+            Spacer(Modifier.height(13.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF111927), RoundedCornerShape(12.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                LibraryTab(
+                    title = "VÍDEOS",
+                    selected = !folderMode,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        folderMode = false
+                        selectedFolder = null
+                    }
+                )
+                LibraryTab(
+                    title = "CARPETAS",
+                    selected = folderMode,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        folderMode = true
+                        selectedFolder = null
+                    }
+                )
+            }
+
+            if (selectedFolder != null) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "‹  TODAS LAS CARPETAS",
+                    color = LibraryAccent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { selectedFolder = null }
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    text = selectedFolder.orEmpty(),
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            when {
+                loading -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Escaneando vídeos del teléfono…", color = LibraryMuted, fontSize = 13.sp)
+                    }
+                }
+
+                error != null -> {
+                    Text(error.orEmpty(), color = Color(0xFFFFB4AB), fontSize = 13.sp)
+                }
+
+                videos.isEmpty() -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            "No se encontraron vídeos en las ubicaciones compartidas.",
+                            color = LibraryMuted,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+
+                folderMode && selectedFolder == null -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        items(visibleFolders, key = { it.path }) { folder ->
+                            FolderRow(folder = folder) {
+                                selectedFolder = folder.path
+                                folderMode = false
+                            }
+                        }
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(visibleVideos, key = { it.uri.toString() }) { video ->
+                            VideoRow(video = video, onClick = { onOpenVideo(video.uri) })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryTab(
+    title: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (selected) Color(0xFF243B52) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            title,
+            color = if (selected) LibraryAccent else LibraryMuted,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 1.sp
+        )
+    }
+}
+
+@Composable
+private fun FolderRow(folder: VideoFolder, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(15.dp))
+            .background(LibraryCard)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 15.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(43.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF1D344A)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("▰", color = LibraryAccent, fontSize = 21.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                folder.path.substringAfterLast('/'),
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+            Text(
+                folder.path,
+                color = LibraryMuted,
+                fontSize = 10.sp,
+                maxLines = 1
+            )
+        }
+        Text(
+            "${folder.videos.size}",
+            color = LibraryAccent,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun VideoRow(video: LibraryVideo, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(LibraryCard)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 13.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 63.dp, height = 48.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(Color(0xFF1D344A)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("▶", color = LibraryAccent, fontSize = 19.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = video.name,
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = video.folder,
+                color = LibraryMuted,
+                fontSize = 10.sp,
+                maxLines = 1
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = "${formatDuration(video.durationMs)}  •  ${formatSize(video.sizeBytes)}",
+                color = Color(0xFF74849A),
+                fontSize = 9.sp
+            )
+        }
+        Text("›", color = LibraryAccent, fontSize = 24.sp)
+    }
+}
+
+private fun videoPermissions(): Array<String> {
+    return when {
+        Build.VERSION.SDK_INT >= 34 -> arrayOf(
+            Manifest.permission.READ_MEDIA_VIDEO,
+            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+        )
+        Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO)
+        else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+}
+
+private fun readVideoAccess(context: Context): VideoAccess {
+    fun granted(permission: String): Boolean {
+        return context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+    }
+
+    return when {
+        Build.VERSION.SDK_INT >= 34 -> {
+            val full = granted(Manifest.permission.READ_MEDIA_VIDEO)
+            val partial = granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+            VideoAccess(allowed = full || partial, fullAccess = full)
+        }
+        Build.VERSION.SDK_INT >= 33 -> {
+            val full = granted(Manifest.permission.READ_MEDIA_VIDEO)
+            VideoAccess(allowed = full, fullAccess = full)
+        }
+        else -> {
+            val full = granted(Manifest.permission.READ_EXTERNAL_STORAGE)
+            VideoAccess(allowed = full, fullAccess = full)
+        }
+    }
+}
+
+private fun formatDuration(durationMs: Long): String {
+    val totalSeconds = (durationMs / 1000).coerceAtLeast(0)
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    return if (hours > 0) {
+        String.format("%d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format("%d:%02d", minutes, seconds)
+    }
+}
+
+private fun formatSize(sizeBytes: Long): String {
+    val megabytes = sizeBytes / (1024.0 * 1024.0)
+    return if (megabytes >= 1024) {
+        String.format("%.1f GB", megabytes / 1024)
+    } else {
+        String.format("%.0f MB", megabytes)
+    }
+}
