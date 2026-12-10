@@ -1,9 +1,12 @@
 package com.ank.player.ui
 
 import android.content.Intent
+import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -161,7 +164,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
 
         AndroidView(
             factory = { viewContext ->
-                PlayerView(viewContext).apply {
+                AnkGesturePlayerView(viewContext, activePlayer).apply {
                     player = activePlayer
                     useController = true
                     controllerAutoShow = true
@@ -369,5 +372,44 @@ private fun subtitleMimeType(providerType: String?, displayName: String): String
         extension == "ass" || extension == "ssa" || providerType == "text/x-ssa" -> "text/x-ssa"
         extension == "ttml" || extension == "xml" || providerType == "application/ttml+xml" -> "application/ttml+xml"
         else -> null
+    }
+}
+
+
+@OptIn(UnstableApi::class)
+private class AnkGesturePlayerView(
+    context: Context,
+    private val mediaPlayer: Player
+) : PlayerView(context) {
+
+    private val gestureDetector = GestureDetector(
+        context,
+        object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(event: MotionEvent): Boolean = true
+
+            override fun onDoubleTap(event: MotionEvent): Boolean {
+                val controlsAreaHeight = 76f * resources.displayMetrics.density
+                if (event.y >= height - controlsAreaHeight || width <= 0) return false
+
+                val current = mediaPlayer.currentPosition
+                val duration = mediaPlayer.duration
+                val target = when {
+                    event.x < width * 0.35f -> (current - 10_000L).coerceAtLeast(0L)
+                    event.x > width * 0.65f -> {
+                        val forward = current + 10_000L
+                        if (duration > 0L) forward.coerceAtMost(duration) else forward
+                    }
+                    else -> return false
+                }
+
+                mediaPlayer.seekTo(target)
+                return true
+            }
+        }
+    )
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        gestureDetector.onTouchEvent(event)
+        return super.dispatchTouchEvent(event)
     }
 }
