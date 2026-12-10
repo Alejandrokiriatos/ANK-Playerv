@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.ank.player.ui.HomeScreen
 import com.ank.player.ui.PlayerScreen
 import com.ank.player.ui.RecentVideo
@@ -57,7 +58,7 @@ private fun ANKPlayerApp(initialVideo: Uri?) {
 
         if (selectedVideo != null) {
             controller?.systemBarsBehavior =
-                WindowInsetsCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller?.hide(WindowInsetsCompat.Type.systemBars())
         }
 
