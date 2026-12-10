@@ -100,12 +100,16 @@ private fun incomingVideoUri(intent: Intent): Uri? {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
             } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+                legacyStreamUri(intent)
             }
         }
         else -> null
     }
+}
+
+@Suppress("DEPRECATION")
+private fun legacyStreamUri(intent: Intent): Uri? {
+    return intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
 }
 
 private fun loadRecentVideos(context: Context): List<RecentVideo> {
