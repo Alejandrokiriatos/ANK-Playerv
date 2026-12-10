@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
@@ -24,16 +25,17 @@ private const val MAX_RECENT_VIDEOS = 12
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val incomingVideo = incomingVideoUri(intent)
         setContent {
             ANKPlayerTheme {
-                ANKPlayerApp()
+                ANKPlayerApp(initialVideo = incomingVideo)
             }
         }
     }
 }
 
 @Composable
-private fun ANKPlayerApp() {
+private fun ANKPlayerApp(initialVideo: Uri?) {
     val context = LocalContext.current
     var selectedVideo by remember { mutableStateOf<Uri?>(null) }
     var recentVideos by remember {
@@ -63,6 +65,10 @@ private fun ANKPlayerApp() {
         selectedVideo = uri
     }
 
+    LaunchedEffect(initialVideo) {
+        initialVideo?.let { openSelectedVideo(it) }
+    }
+
     val videoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -84,6 +90,21 @@ private fun ANKPlayerApp() {
             uri = selectedVideo!!,
             onBack = { selectedVideo = null }
         )
+    }
+}
+
+private fun incomingVideoUri(intent: Intent): Uri? {
+    return when (intent.action) {
+        Intent.ACTION_VIEW -> intent.data
+        Intent.ACTION_SEND -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+            }
+        }
+        else -> null
     }
 }
 
