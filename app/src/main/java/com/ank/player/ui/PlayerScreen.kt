@@ -1,10 +1,9 @@
 package com.ank.player.ui
 
-import android.content.Intent
 import android.content.Context
+import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
-import android.provider.OpenableColumns
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.widget.Toast
@@ -15,12 +14,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -30,22 +29,19 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import androidx.media3.ui.TrackSelectionDialogBuilder
 
 @OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     val context = LocalContext.current
     var playbackError by remember(uri) { mutableStateOf<String?>(null) }
-    var subtitleStatus by remember(uri) { mutableStateOf("Subtítulos integrados") }
-    var showSpeedMenu by remember { mutableStateOf(false) }
-    var playbackSpeed by remember(uri) { mutableStateOf(1f) }
+    var subtitleStatus by remember(uri) { mutableStateOf<String?>(null) }
 
     val activePlayer = remember(uri) {
         ExoPlayer.Builder(context).build().apply {
@@ -65,12 +61,17 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             } catch (_: SecurityException) {
-                // Playback can still use the temporary URI grant for this session.
+                // Temporary URI permissions are enough for this playback session.
             }
 
-            val mimeType = subtitleMimeType(context.contentResolver.getType(subtitleUri), subtitleName(context.contentResolver, subtitleUri))
+            val displayName = subtitleName(context.contentResolver, subtitleUri)
+            val mimeType = subtitleMimeType(
+                context.contentResolver.getType(subtitleUri),
+                displayName
+            )
+
             if (mimeType == null) {
-                playbackError = "Formato de subtítulos no compatible. Usa SRT, VTT, SSA o TTML."
+                playbackError = "Subtítulo no compatible. Usa SRT, VTT, SSA o TTML."
             } else {
                 val currentItem = activePlayer.currentMediaItem
                 if (currentItem == null) {
@@ -81,17 +82,19 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                         .setLanguage("und")
                         .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
                         .build()
+
                     val updatedItem = currentItem.buildUpon()
                         .setSubtitleConfigurations(
                             currentItem.localConfiguration?.subtitleConfigurations.orEmpty() + subtitle
                         )
                         .build()
+
                     val position = activePlayer.currentPosition
-                    val wasPlaying = activePlayer.isPlaying || activePlayer.playWhenReady
+                    val wasPlaying = activePlayer.playWhenReady
                     activePlayer.setMediaItem(updatedItem, position)
                     activePlayer.prepare()
                     activePlayer.playWhenReady = wasPlaying
-                    subtitleStatus = "Subtítulo externo cargado"
+                    subtitleStatus = "Subtítulo cargado: $displayName"
                     playbackError = null
                 }
             }
@@ -116,52 +119,11 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
 
     BackHandler(onBack = onBack)
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF05070B))
+            .background(Color.Black)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF0B111B))
-                .padding(horizontal = 18.dp, vertical = 15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "‹",
-                color = Color(0xFF42D9FF),
-                fontSize = 34.sp,
-                lineHeight = 34.sp,
-                modifier = Modifier
-                    .clickable(onClick = onBack)
-                    .padding(end = 14.dp)
-            )
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "ANK PLAYER",
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.2.sp
-                )
-                Text(
-                    text = "REPRODUCIENDO VÍDEO",
-                    color = Color(0xFF8D9AAF),
-                    fontSize = 9.sp,
-                    letterSpacing = 1.3.sp
-                )
-            }
-
-            Text(
-                text = "ANK",
-                color = Color(0xFF42D9FF),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Black
-            )
-        }
-
         AndroidView(
             factory = { viewContext ->
                 AnkGesturePlayerView(viewContext, activePlayer).apply {
@@ -169,40 +131,57 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     useController = true
                     controllerAutoShow = true
                     keepScreenOn = true
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                    setControllerShowTimeoutMs(4_000)
                 }
             },
             update = { playerView ->
                 playerView.player = activePlayer
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .background(Color.Black)
+            modifier = Modifier.fillMaxSize()
         )
 
         Row(
             modifier = Modifier
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .background(Color(0xFF101827))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            TrackAction(
-                label = "PISTA DE AUDIO",
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    showTrackDialog(
-                        context = context,
-                        player = activePlayer,
-                        trackType = C.TRACK_TYPE_AUDIO,
-                        title = "Pista de audio"
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xCC05070B), Color(0x0005070B))
                     )
-                }
+                )
+                .padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 26.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "‹",
+                color = Color.White,
+                fontSize = 34.sp,
+                lineHeight = 36.sp,
+                modifier = Modifier
+                    .clickable(onClick = onBack)
+                    .padding(horizontal = 8.dp)
             )
-            TrackAction(
-                label = "SUBTÍTULOS",
-                modifier = Modifier.weight(1f),
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "ANK PLAYER",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.2.sp
+                )
+                Text(
+                    text = "REPRODUCCIÓN A PANTALLA COMPLETA",
+                    color = Color(0xFFB1C0D3),
+                    fontSize = 8.sp,
+                    letterSpacing = 1.sp
+                )
+            }
+
+            OverlayAction(
+                label = "CC",
                 onClick = {
                     showTrackDialog(
                         context = context,
@@ -212,117 +191,65 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     )
                 }
             )
-            TrackAction(
-                label = "CARGAR",
-                modifier = Modifier.weight(0.72f),
-                onClick = {
-                    subtitlePicker.launch(arrayOf("*/*"))
-                }
+            Spacer(Modifier.width(7.dp))
+            OverlayAction(
+                label = "CC+",
+                onClick = { subtitlePicker.launch(arrayOf("*/*")) }
             )
-            Box(modifier = Modifier.weight(0.92f)) {
-                TrackAction(
-                    label = "${playbackSpeed}X",
-                    onClick = { showSpeedMenu = true }
-                )
-                DropdownMenu(
-                    expanded = showSpeedMenu,
-                    onDismissRequest = { showSpeedMenu = false }
-                ) {
-                    listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { speed ->
-                        DropdownMenuItem(
-                            text = { Text("${speed}X") },
-                            onClick = {
-                                activePlayer.setPlaybackParameters(PlaybackParameters(speed))
-                                playbackSpeed = speed
-                                showSpeedMenu = false
-                            }
-                        )
-                    }
-                }
-            }
         }
-
-        Text(
-            text = subtitleStatus,
-            color = Color(0xFF8190A5),
-            fontSize = 10.sp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF0B111B))
-                .padding(horizontal = 18.dp, vertical = 5.dp)
-        )
 
         playbackError?.let { message ->
-            Text(
-                text = message,
-                color = Color(0xFFFFB4AB),
-                fontSize = 13.sp,
+            Surface(
+                color = Color(0xDD361C24),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF0B111B))
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
+                    .align(Alignment.BottomCenter)
+                    .padding(14.dp)
+            ) {
                 Text(
-                    text = "MOTOR DE REPRODUCCIÓN",
-                    color = Color(0xFF7F8DA2),
-                    fontSize = 9.sp,
-                    letterSpacing = 1.2.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Media3",
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
+                    text = message,
+                    color = Color(0xFFFFDAD6),
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 )
             }
+        }
 
+        subtitleStatus?.let { message ->
             Text(
-                text = "0.1.1",
-                color = Color(0xFF42D9FF),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                text = message,
+                color = Color.White,
+                fontSize = 10.sp,
                 modifier = Modifier
-                    .background(Color(0xFF162638), RoundedCornerShape(9.dp))
-                    .padding(horizontal = 11.dp, vertical = 7.dp)
+                    .align(Alignment.BottomStart)
+                    .padding(start = 14.dp, bottom = 10.dp)
+                    .background(Color(0x99080B13), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 9.dp, vertical = 6.dp)
             )
         }
     }
 }
 
 @Composable
-private fun TrackAction(
-    label: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Text(
-        text = label,
-        color = Color(0xFFEAF7FF),
-        fontSize = 9.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.35.sp,
-        modifier = modifier
-            .background(Color(0xFF1B2A3D), RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 13.dp)
-            .wrapContentWidth(Alignment.CenterHorizontally)
-    )
+private fun OverlayAction(label: String, onClick: () -> Unit) {
+    Surface(
+        color = Color(0xAA172638),
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Text(
+            text = label,
+            color = Color(0xFF70E4FF),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+        )
+    }
 }
 
 @OptIn(UnstableApi::class)
 private fun showTrackDialog(
-    context: android.content.Context,
+    context: Context,
     player: Player,
     trackType: Int,
     title: String
@@ -330,16 +257,18 @@ private fun showTrackDialog(
     val hasTracks = player.currentTracks.groups.any { group: Tracks.Group ->
         group.type == trackType && group.isSupported
     }
+
     if (!hasTracks) {
-        val message = if (trackType == C.TRACK_TYPE_AUDIO) {
-            "No hay pistas de audio adicionales."
+        val message = if (trackType == C.TRACK_TYPE_TEXT) {
+            "Este vídeo no contiene subtítulos integrados."
         } else {
-            "No hay subtítulos integrados en este vídeo."
+            "No hay pistas de audio adicionales."
         }
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         return
     }
-    TrackSelectionDialogBuilder(context, title, player, trackType)
+
+    androidx.media3.ui.TrackSelectionDialogBuilder(context, title, player, trackType)
         .setShowDisableOption(trackType == C.TRACK_TYPE_TEXT)
         .build()
         .show()
@@ -351,7 +280,7 @@ private fun subtitleName(
 ): String {
     var cursor: Cursor? = null
     return try {
-        cursor = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        cursor = resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
         if (cursor != null && cursor.moveToFirst()) {
             cursor.getString(0) ?: uri.lastPathSegment.orEmpty()
         } else {
@@ -375,7 +304,6 @@ private fun subtitleMimeType(providerType: String?, displayName: String): String
     }
 }
 
-
 @OptIn(UnstableApi::class)
 private class AnkGesturePlayerView(
     context: Context,
@@ -388,8 +316,12 @@ private class AnkGesturePlayerView(
             override fun onDown(event: MotionEvent): Boolean = true
 
             override fun onDoubleTap(event: MotionEvent): Boolean {
-                val controlsAreaHeight = 76f * resources.displayMetrics.density
-                if (event.y >= height - controlsAreaHeight || width <= 0) return false
+                val bottomControllerArea = 96f * resources.displayMetrics.density
+                val topOverlayArea = 64f * resources.displayMetrics.density
+                if (event.y >= height - bottomControllerArea ||
+                    event.y <= topOverlayArea ||
+                    width <= 0
+                ) return false
 
                 val current = mediaPlayer.currentPosition
                 val duration = mediaPlayer.duration
@@ -403,6 +335,7 @@ private class AnkGesturePlayerView(
                 }
 
                 mediaPlayer.seekTo(target)
+                showController()
                 return true
             }
         }
