@@ -1,7 +1,12 @@
 package com.ank.player.ui
 
+import android.content.Intent
+import android.database.Cursor
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,22 +21,71 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.TrackSelectionDialogBuilder
 
+@OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     val context = LocalContext.current
     var playbackError by remember(uri) { mutableStateOf<String?>(null) }
+    var subtitleStatus by remember(uri) { mutableStateOf("Subtítulos integrados") }
 
     val activePlayer = remember(uri) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(uri))
             prepare()
             playWhenReady = true
+        }
+    }
+
+    val subtitlePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { subtitleUri ->
+        if (subtitleUri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    subtitleUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: SecurityException) {
+                // Playback can still use the temporary URI grant for this session.
+            }
+
+            val mimeType = subtitleMimeType(context.contentResolver.getType(subtitleUri), subtitleName(context.contentResolver, subtitleUri))
+            if (mimeType == null) {
+                playbackError = "Formato de subtítulos no compatible. Usa SRT, VTT, SSA o TTML."
+            } else {
+                val currentItem = activePlayer.currentMediaItem
+                if (currentItem == null) {
+                    playbackError = "No se encontró el vídeo activo."
+                } else {
+                    val subtitle = MediaItem.SubtitleConfiguration.Builder(subtitleUri)
+                        .setMimeType(mimeType)
+                        .setLanguage("und")
+                        .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                        .build()
+                    val updatedItem = currentItem.buildUpon()
+                        .setSubtitleConfigurations(
+                            currentItem.localConfiguration?.subtitleConfigurations.orEmpty() + subtitle
+                        )
+                        .build()
+                    val position = activePlayer.currentPosition
+                    val wasPlaying = activePlayer.isPlaying || activePlayer.playWhenReady
+                    activePlayer.setMediaItem(updatedItem, position)
+                    activePlayer.prepare()
+                    activePlayer.playWhenReady = wasPlaying
+                    subtitleStatus = "Subtítulo externo cargado"
+                    playbackError = null
+                }
+            }
         }
     }
 
@@ -117,6 +171,56 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                 .background(Color.Black)
         )
 
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF101827))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            TrackAction(
+                label = "PISTA DE AUDIO",
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    showTrackDialog(
+                        context = context,
+                        player = activePlayer,
+                        trackType = C.TRACK_TYPE_AUDIO,
+                        title = "Pista de audio"
+                    )
+                }
+            )
+            TrackAction(
+                label = "SUBTÍTULOS",
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    showTrackDialog(
+                        context = context,
+                        player = activePlayer,
+                        trackType = C.TRACK_TYPE_TEXT,
+                        title = "Subtítulos"
+                    )
+                }
+            )
+            TrackAction(
+                label = "CARGAR",
+                modifier = Modifier.weight(0.78f),
+                onClick = {
+                    subtitlePicker.launch(arrayOf("*/*"))
+                }
+            )
+        }
+
+        Text(
+            text = subtitleStatus,
+            color = Color(0xFF8190A5),
+            fontSize = 10.sp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF0B111B))
+                .padding(horizontal = 18.dp, vertical = 5.dp)
+        )
+
         playbackError?.let { message ->
             Text(
                 text = message,
@@ -153,7 +257,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
             }
 
             Text(
-                text = "0.1.0",
+                text = "0.1.1",
                 color = Color(0xFF42D9FF),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -162,5 +266,71 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     .padding(horizontal = 11.dp, vertical = 7.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun TrackAction(
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Text(
+        text = label,
+        color = Color(0xFFEAF7FF),
+        fontSize = 9.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.35.sp,
+        modifier = modifier
+            .background(Color(0xFF1B2A3D), RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 13.dp)
+            .wrapContentWidth(Alignment.CenterHorizontally)
+    )
+}
+
+@OptIn(UnstableApi::class)
+private fun showTrackDialog(
+    context: android.content.Context,
+    player: Player,
+    trackType: Int,
+    title: String
+) {
+    val hasTracks = player.currentTracks.groups.any { group: Tracks.Group ->
+        group.type == trackType && group.isSupported
+    }
+    TrackSelectionDialogBuilder(context, title, player, trackType)
+        .setShowDisableOption(trackType == C.TRACK_TYPE_TEXT)
+        .build()
+        .show()
+}
+
+private fun subtitleName(
+    resolver: android.content.ContentResolver,
+    uri: Uri
+): String {
+    var cursor: Cursor? = null
+    return try {
+        cursor = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        if (cursor != null && cursor.moveToFirst()) {
+            cursor.getString(0) ?: uri.lastPathSegment.orEmpty()
+        } else {
+            uri.lastPathSegment.orEmpty()
+        }
+    } catch (_: Exception) {
+        uri.lastPathSegment.orEmpty()
+    } finally {
+        cursor?.close()
+    }
+}
+
+private fun subtitleMimeType(providerType: String?, displayName: String): String? {
+    val extension = displayName.substringAfterLast('.', "").lowercase()
+    return when {
+        extension == "srt" || providerType == "application/x-subrip" -> "application/x-subrip"
+        extension == "vtt" || providerType == "text/vtt" -> "text/vtt"
+        extension == "ass" || extension == "ssa" || providerType == "text/x-ssa" -> "text/x-ssa"
+        extension == "ttml" || extension == "xml" || providerType == "application/ttml+xml" -> "application/ttml+xml"
+        else -> null
     }
 }
