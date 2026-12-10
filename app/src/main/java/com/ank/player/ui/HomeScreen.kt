@@ -35,6 +35,7 @@ data class RecentVideo(
 @Composable
 fun HomeScreen(
     onOpenVideo: () -> Unit,
+    onOpenLibrary: () -> Unit,
     recentVideos: List<RecentVideo>,
     onOpenRecent: (Uri) -> Unit
 ) {
@@ -204,6 +205,27 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.width(9.dp))
                     Text(text = "▶", fontSize = 14.sp)
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                Button(
+                    onClick = onOpenLibrary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(51.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF203B55),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text(
+                        text = "ABRIR MI BIBLIOTECA",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.9.sp
+                    )
                 }
             }
         }
