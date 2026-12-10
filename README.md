@@ -15,6 +15,7 @@ ANK Player is an Android-first video player built with Kotlin, Jetpack Compose a
 - Persistent local list of the 12 most recently opened videos.
 - Select embedded audio tracks and subtitle tracks.
 - Load external subtitle files in SRT, WebVTT, SSA and TTML formats.
+- Adjust playback speed from 0.5x to 2.0x.
 - No broad storage permission is required for files selected by the user.
 - GitHub Actions builds a debug APK and publishes it as a workflow artifact.
 
