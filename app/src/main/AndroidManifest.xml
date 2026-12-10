@@ -5,6 +5,8 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@drawable/ank_launcher"
+        android:roundIcon="@drawable/ank_launcher"
         android:hardwareAccelerated="true"
         android:label="@string/app_name"
         android:supportsRtl="true"
