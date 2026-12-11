@@ -147,14 +147,13 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
 
         Row(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
+                .align(Alignment.TopStart)
                 .background(
                     Brush.verticalGradient(
                         listOf(Color(0xCC05070B), Color(0x0005070B))
                     )
                 )
-                .padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 26.dp),
+                .padding(start = 12.dp, end = 18.dp, top = 9.dp, bottom = 24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -166,51 +165,70 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     .clickable(onClick = onBack)
                     .padding(horizontal = 8.dp)
             )
+        }
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "ANK PLAYER",
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.2.sp
-                )
-                Text(
-                    text = "REPRODUCCIÓN A PANTALLA COMPLETA",
-                    color = Color(0xFFB1C0D3),
-                    fontSize = 8.sp,
-                    letterSpacing = 1.sp
-                )
-            }
-
-            Box {
-                OverlayAction(label = "⋮", onClick = { toolsMenuExpanded = true })
-                DropdownMenu(
-                    expanded = toolsMenuExpanded,
-                    onDismissRequest = { toolsMenuExpanded = false }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 14.dp, bottom = 76.dp)
+        ) {
+            Surface(
+                color = Color(0xE6172638),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.clickable { toolsMenuExpanded = true }
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp)
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Pistas de audio") },
-                        onClick = {
-                            toolsMenuExpanded = false
-                            showTrackDialog(context, activePlayer, C.TRACK_TYPE_AUDIO, "Pistas de audio")
-                        }
+                    Text(
+                        "CC",
+                        color = Color(0xFF70E4FF),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
-                    DropdownMenuItem(
-                        text = { Text("Subtítulos integrados") },
-                        onClick = {
-                            toolsMenuExpanded = false
-                            showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos")
-                        }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "AUDIO Y SUBTÍTULOS",
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.4.sp
                     )
-                    DropdownMenuItem(
-                        text = { Text("Cargar archivo de subtítulos") },
-                        onClick = {
-                            toolsMenuExpanded = false
-                            subtitlePicker.launch(arrayOf("*/*"))
-                        }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "⋮",
+                        color = Color(0xFF70E4FF),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
+            }
+            DropdownMenu(
+                expanded = toolsMenuExpanded,
+                onDismissRequest = { toolsMenuExpanded = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Seleccionar pista de audio") },
+                    onClick = {
+                        toolsMenuExpanded = false
+                        showTrackDialog(context, activePlayer, C.TRACK_TYPE_AUDIO, "Pistas de audio")
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Subtítulos del vídeo") },
+                    onClick = {
+                        toolsMenuExpanded = false
+                        showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos integrados")
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Cargar subtítulos externos") },
+                    onClick = {
+                        toolsMenuExpanded = false
+                        subtitlePicker.launch(arrayOf("*/*"))
+                    }
+                )
             }
         }
 
