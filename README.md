@@ -5,7 +5,7 @@ ANK Player is an Android-first video player built with Kotlin, Jetpack Compose a
 ## Project identity
 - App name: ANK Player
 - Android application ID: com.ank.player
-- Development version: 0.2.4
+- Development version: 0.2.5
 - Minimum Android version: Android 6.0 (API 23)
 
 ## Implemented foundation
@@ -17,7 +17,7 @@ ANK Player is an Android-first video player built with Kotlin, Jetpack Compose a
 - Built-in Media3 controls for playback speed and supported audio track selection.
 - External subtitle files: SRT, WebVTT, SSA and TTML.
 - Persistent local list of the 12 most recently opened videos.
-- Device video library built from MediaStore, grouped by original relative folder path.
+- Device video library built from MediaStore, grouped by original relative folder path.\n- Video thumbnails try MediaStore first and fall back to direct frame extraction when the device thumbnail provider returns nothing.
 - Library opens on the folder view by default, with folder-first navigation, search, rescanning, video thumbnails and sorting by name, recency or number of files.\n- Video lists can be sorted by newest, name, file size and duration.
 - Android 14+ partial video permission supports reselecting the authorized set from inside the library.
 - First-launch welcome dialog appears once and can be dismissed.\n- Audio and subtitle tools are grouped in a labeled floating menu beside the playback controls.\n- Video display modes: fit without cropping, zoom to fill or stretch to fill.\n- GitHub Actions builds a debug APK and publishes it as a workflow artifact.
@@ -46,4 +46,4 @@ The first engine is Media3. Actual file compatibility depends on the Android dev
 The application ID must remain com.ank.player. A private release keystore must be created and backed up before the first signed release. Never commit the keystore or its passwords to this repository. Every future release must use the same signing key to update an installed copy without uninstalling it.
 
 ## Development status
-The 0.2.4 folder-first library, sorting tools and playback display modes are in the repository. Each build still requires CI verification and functional testing on a physical Android phone, especially with public Telegram/WhatsApp folders, selected-video permission, rotation and fullscreen controls.
+The 0.2.5 build adds a second video-thumbnail extraction path for devices where MediaStore does not return thumbnail images, alongside the folder-first library, sorting tools and playback display modes. Each build still requires CI verification and functional testing on a physical Android phone, especially with public Telegram/WhatsApp folders, selected-video permission, rotation and fullscreen controls.
