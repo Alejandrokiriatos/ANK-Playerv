@@ -7,7 +7,7 @@
 **Última revisión completa:** 11 de diciembre de 2026  
 **Repositorio:** [Alejandrokiriatos/ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)  
 **Rama principal:** `main`  
-**Versión de referencia revisada:** 0.4.0 (`versionCode 15`)  
+**Versión de referencia revisada:** 0.4.1 (`versionCode 16`)  
 **Estado general:** base funcional implementada; faltan pruebas físicas, pulido de interfaz y varias funciones avanzadas.
 
 ---
@@ -183,7 +183,7 @@ No se deben añadir paneles, efectos ni elementos solo por decorar. La prioridad
 
 ---
 
-## 4. Estado real de ANK Player — versión 0.4.0
+## 4. Estado real de ANK Player — versión 0.4.1
 
 La siguiente lista se verificó contra el código de `main`, no solo contra descripciones antiguas.
 
@@ -244,8 +244,8 @@ La siguiente lista se verificó contra el código de `main`, no solo contra desc
 - [x] Modos de imagen Fit, Zoom y Fill/Estirar.
 - [x] Mantener pantalla encendida durante reproducción.
 - [~] El diseño premium 0.4.0 está implementado en código, pero falta validación visual/táctil en el teléfono real y un ciclo de pulido.
-- [~] Sincronizar los valores mostrados de brillo y volumen con los cambios hechos por gestos y con los controles del sistema.
-- [ ] Sustituir todos los caracteres Unicode usados como iconos por iconos vectoriales coherentes y de calidad.
+- [x] Sincronizar los valores de los sliders de brillo y volumen con los gestos verticales del reproductor.\n- [~] Sincronizar además el volumen mostrado con cambios externos del sistema, como teclas físicas, y validar ambos sliders en dispositivo.
+- [x] Sustituir los glifos de los controles principales por iconos vectoriales propios (retroceso, menú, subtítulos, play/pause, seek, brillo, volumen, aspecto y ocultar controles).
 - [ ] Ajustar espaciado, hitboxes, tamaños y márgenes a móvil vertical, horizontal y tablet.
 - [ ] Implementar bloqueo real de controles; actualmente el acceso inferior es solo un marcador.
 - [ ] Implementar favoritos reales desde el reproductor; la estrella actual no guarda un favorito.
@@ -468,10 +468,10 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 **versionCode:** 15  
 **Build debug:** compilación y pruebas JVM completadas con éxito en GitHub Actions, run 106.
 
-- [Build 106 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48757436080)
+- [Build 106 / versión 0.4.0 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48757436080)\n- La versión 0.4.1 añade iconos vectoriales, sincronización de sliders y selector explícito de velocidad; su compilación CI está pendiente.
 - [Repositorio ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)
 
-**No consta prueba física documentada.** Por tanto, no se considera verificada en un teléfono real la apariencia final de 0.4.0, la interacción de los controles, rotación, gestos, permisos o funcionamiento prolongado del servicio.
+**No consta prueba física documentada.** Por tanto, no se considera verificada en un teléfono real la apariencia de 0.4.1, la interacción de los controles, rotación, gestos, permisos o funcionamiento prolongado del servicio.
 
 ---
 
@@ -479,6 +479,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 | Fecha | Versión/commit | Trabajo | Estado |
 |---|---|---|---|
+| 11-12-2026 | 0.4.1 | Iconos vectoriales propios, sliders sincronizados con gestos, selector explícito de velocidad y retirada de acciones ficticias/controles sin cola real | [~] Código integrado; CI y prueba física pendientes |
 | 11-12-2026 | Proyecto | Estudio comparativo de MX Player, VLC, mpv-android y Just+; creación de MASTER_PLAN.md y AGENTS.md; regla obligatoria de lectura antes de cambiar el repositorio | [x] Guardado en main |
 | 11-12-2026 | 0.4.0 | Primera interfaz propia Compose, controles centrales, barra de progreso, menú, sliders de brillo/volumen y autoocultación | [~] Implementada; falta validar/pulir en dispositivo |
 | 11-12-2026 | 0.3.1 | Estado de navegación, reintento de escaneo, gestión de intents y guardado de progreso por eventos; pruebas unitarias | [x] Compilado y pruebas JVM aprobadas |
