@@ -140,7 +140,7 @@ fun VideoLibraryScreen(
             },
             text = {
                 Text(
-                    "Tu reproductor de vídeo local. Explora tus carpetas, busca tus vídeos, reproduce a pantalla completa, cambia pistas de audio y usa subtítulos integrados o externos.\\n\\nLa compatibilidad depende de los códecs del teléfono.",
+                    "Tu reproductor de vídeo local. Explora tus carpetas, busca tus vídeos, reproduce a pantalla completa, cambia pistas de audio y usa subtítulos integrados o externos.\n\nLa compatibilidad depende de los códecs del teléfono.",
                     color = Color(0xFFD0D9E8),
                     lineHeight = 20.sp
                 )
