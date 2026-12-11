@@ -10,6 +10,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.view.GestureDetector
 import android.view.MotionEvent
+import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -57,6 +58,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     var playbackError by remember(uri) { mutableStateOf<String?>(null) }
     var subtitleStatus by remember(uri) { mutableStateOf<String?>(null) }
     var toolsMenuExpanded by remember { mutableStateOf(false) }
+    var controlsVisible by remember { mutableStateOf(true) }
     var aspectMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var gestureFeedback by remember { mutableStateOf<String?>(null) }
     val playbackPreferences = remember(context) {
@@ -236,6 +238,10 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     resizeMode = aspectMode
                     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                     setControllerShowTimeoutMs(4_000)
+                    setControllerVisibilityListener { visibility ->
+                        controlsVisible = visibility == View.VISIBLE
+                        if (!controlsVisible) toolsMenuExpanded = false
+                    }
                 }
             },
             update = { playerView ->
@@ -245,114 +251,103 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize()
         )
 
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xCC05070B), Color(0x0005070B))
-                    )
-                )
-                .padding(start = 12.dp, end = 18.dp, top = 9.dp, bottom = 24.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "‹",
-                color = Color.White,
-                fontSize = 34.sp,
-                lineHeight = 36.sp,
+        if (controlsVisible) {
+            Row(
                 modifier = Modifier
-                    .clickable(onClick = onBack)
-                    .padding(horizontal = 8.dp)
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 14.dp, bottom = 76.dp)
-        ) {
-            Surface(
-                color = Color(0xE6172638),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.clickable { toolsMenuExpanded = true }
+                    .align(Alignment.TopStart)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xB805070B), Color.Transparent)
+                        )
+                    )
+                    .padding(start = 14.dp, top = 12.dp, bottom = 24.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp)
+                Surface(
+                    color = Color(0x66202A39),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.clickable(onClick = onBack)
                 ) {
                     Text(
-                        "CC",
-                        color = Color(0xFF70E4FF),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "AUDIO Y SUBTÍTULOS",
+                        text = "‹",
                         color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.4.sp
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "⋮",
-                        color = Color(0xFF70E4FF),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontSize = 30.sp,
+                        lineHeight = 34.sp,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)
                     )
                 }
             }
-            DropdownMenu(
-                expanded = toolsMenuExpanded,
-                onDismissRequest = { toolsMenuExpanded = false }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 18.dp, bottom = 82.dp)
             ) {
-                DropdownMenuItem(
-                    text = { Text("Seleccionar pista de audio") },
-                    onClick = {
-                        toolsMenuExpanded = false
-                        showTrackDialog(context, activePlayer, C.TRACK_TYPE_AUDIO, "Pistas de audio")
+                Surface(
+                    color = Color(0xDD172638),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clickable { toolsMenuExpanded = true }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "⋮",
+                            color = Color(0xFF70E4FF),
+                            fontSize = 27.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
-                )
-                DropdownMenuItem(
-                    text = { Text("Subtítulos del vídeo") },
-                    onClick = {
-                        toolsMenuExpanded = false
-                        showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos integrados")
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Cargar subtítulos externos") },
-                    onClick = {
-                        toolsMenuExpanded = false
-                        subtitlePicker.launch(arrayOf("*/*"))
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Ver vídeo completo (sin recortar)") },
-                    onClick = {
-                        aspectMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        toolsMenuExpanded = false
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Llenar pantalla (recorta bordes)") },
-                    onClick = {
-                        aspectMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                        toolsMenuExpanded = false
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Estirar para llenar (puede deformar)") },
-                    onClick = {
-                        aspectMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
-                        toolsMenuExpanded = false
-                    }
-                )
+                }
+                DropdownMenu(
+                    expanded = toolsMenuExpanded,
+                    onDismissRequest = { toolsMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Pista de audio") },
+                        onClick = {
+                            toolsMenuExpanded = false
+                            showTrackDialog(context, activePlayer, C.TRACK_TYPE_AUDIO, "Pistas de audio")
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Subtítulos integrados") },
+                        onClick = {
+                            toolsMenuExpanded = false
+                            showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos integrados")
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Cargar subtítulos externos") },
+                        onClick = {
+                            toolsMenuExpanded = false
+                            subtitlePicker.launch(arrayOf("*/*"))
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Ajustar a pantalla") },
+                        onClick = {
+                            aspectMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            toolsMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Ampliar para llenar") },
+                        onClick = {
+                            aspectMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            toolsMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Estirar imagen") },
+                        onClick = {
+                            aspectMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
+                            toolsMenuExpanded = false
+                        }
+                    )
+                }
             }
         }
-
 
         gestureFeedback?.let { feedback ->
             Surface(
