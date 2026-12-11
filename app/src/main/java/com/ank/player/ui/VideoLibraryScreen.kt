@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,16 +77,16 @@ fun VideoLibraryScreen(
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
-    var folderMode by remember { mutableStateOf(true) }
+    var folderMode by rememberSaveable { mutableStateOf(true) }
     val welcomePreferences = remember(context) {
         context.getSharedPreferences("ank_player_onboarding", Context.MODE_PRIVATE)
     }
     var showWelcome by remember {
         mutableStateOf(!welcomePreferences.getBoolean("welcome_seen", false))
     }
-    var selectedFolder by remember { mutableStateOf<String?>(null) }
-    var searchText by remember { mutableStateOf("") }
-    var sortMode by remember { mutableStateOf("recent") }
+    var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
+    var searchText by rememberSaveable { mutableStateOf("") }
+    var sortMode by rememberSaveable { mutableStateOf("recent") }
     var sortMenuExpanded by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -139,11 +140,12 @@ fun VideoLibraryScreen(
     }
 
     val visibleVideos = remember(videos, selectedFolder, searchText, sortMode) {
+        val query = searchText.trim()
         val filtered = videos.filter { video ->
             (selectedFolder == null || video.folder == selectedFolder) &&
-                (searchText.isBlank() ||
-                    video.name.contains(searchText, ignoreCase = true) ||
-                    video.folder.contains(searchText, ignoreCase = true))
+                (query.isBlank() ||
+                    video.name.contains(query, ignoreCase = true) ||
+                    video.folder.contains(query, ignoreCase = true))
         }
         when (sortMode) {
             "name" -> filtered.sortedBy { it.name.lowercase() }
@@ -476,7 +478,38 @@ fun VideoLibraryScreen(
                 }
 
                 error != null -> {
-                    Text(error.orEmpty(), color = Color(0xFFFFB4AB), fontSize = 13.sp)
+                    Surface(
+                        color = Color(0xFF281D27),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(18.dp)) {
+                            Text(
+                                "No se pudo actualizar la biblioteca",
+                                color = Color(0xFFFFDAD6),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                error.orEmpty(),
+                                color = Color(0xFFE6BFC0),
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Button(
+                                onClick = { refreshKey++ },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = LibraryAccent,
+                                    contentColor = Color(0xFF06131B)
+                                ),
+                                shape = RoundedCornerShape(11.dp)
+                            ) {
+                                Text("REINTENTAR", fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                    }
                 }
 
                 videos.isEmpty() -> {
