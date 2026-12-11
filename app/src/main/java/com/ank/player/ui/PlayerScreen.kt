@@ -45,6 +45,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     var playbackError by remember(uri) { mutableStateOf<String?>(null) }
     var subtitleStatus by remember(uri) { mutableStateOf<String?>(null) }
     var toolsMenuExpanded by remember { mutableStateOf(false) }
+    var aspectMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
 
     val activePlayer = remember(uri) {
         ExoPlayer.Builder(context).build().apply {
@@ -134,13 +135,14 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     useController = true
                     controllerAutoShow = true
                     keepScreenOn = true
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    resizeMode = aspectMode
                     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                     setControllerShowTimeoutMs(4_000)
                 }
             },
             update = { playerView ->
                 playerView.player = activePlayer
+                playerView.resizeMode = aspectMode
             },
             modifier = Modifier.fillMaxSize()
         )
@@ -227,6 +229,27 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     onClick = {
                         toolsMenuExpanded = false
                         subtitlePicker.launch(arrayOf("*/*"))
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Ver vídeo completo (sin recortar)") },
+                    onClick = {
+                        aspectMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        toolsMenuExpanded = false
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Llenar pantalla (recorta bordes)") },
+                    onClick = {
+                        aspectMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        toolsMenuExpanded = false
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Estirar para llenar (puede deformar)") },
+                    onClick = {
+                        aspectMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
+                        toolsMenuExpanded = false
                     }
                 )
             }
