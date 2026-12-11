@@ -266,6 +266,12 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
             gestureFeedback = null
         }
     }
+    LaunchedEffect(subtitleStatus) {
+        if (subtitleStatus != null) {
+            delay(2_500L)
+            subtitleStatus = null
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
