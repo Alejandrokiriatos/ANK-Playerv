@@ -49,6 +49,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.ank.player.playback.PlaybackService
+import com.ank.player.playback.PlaybackProgressPolicy
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 
@@ -465,12 +466,19 @@ private fun savePlaybackProgress(
 ) {
     val position = player.currentPosition.coerceAtLeast(0L)
     val duration = player.duration
-    val nearlyFinished = duration > 0L && duration != C.TIME_UNSET &&
-        duration - position <= 30_000L
-
-    if (player.playbackState == Player.STATE_ENDED || nearlyFinished) {
+    if (PlaybackProgressPolicy.shouldClearSavedPosition(
+            position,
+            duration,
+            player.playbackState == Player.STATE_ENDED
+        )
+    ) {
         preferences.edit().remove(key).apply()
-    } else if (position > 0L) {
+    } else if (PlaybackProgressPolicy.shouldStorePosition(
+            position,
+            duration,
+            player.playbackState == Player.STATE_ENDED
+        )
+    ) {
         preferences.edit().putLong(key, position).apply()
     }
 }
