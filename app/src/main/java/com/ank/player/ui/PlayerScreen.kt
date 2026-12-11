@@ -23,6 +23,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
@@ -80,6 +81,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     }
 
     var playbackError by remember(uri) { mutableStateOf<String?>(null) }
+    var playbackNotice by remember(uri) { mutableStateOf<String?>(null) }
     var subtitleStatus by remember(uri) { mutableStateOf<String?>(null) }
     var toolsMenuExpanded by remember { mutableStateOf(false) }
     var showSpeedDialog by remember { mutableStateOf(false) }
@@ -178,6 +180,9 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
         return
     }
 
+    var observedPlaybackState by remember(activePlayer) { mutableIntStateOf(activePlayer.playbackState) }
+    var observedIsPlaying by remember(activePlayer) { mutableStateOf(activePlayer.isPlaying) }
+
     DisposableEffect(activePlayer) {
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
@@ -220,11 +225,11 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
             )
 
             if (mimeType == null) {
-                playbackError = "Subtítulo no compatible. Usa SRT, VTT, SSA o TTML."
+                playbackNotice = "Subtítulo no compatible. Usa SRT, VTT, SSA o TTML."
             } else {
                 val currentItem = activePlayer.currentMediaItem
                 if (currentItem == null) {
-                    playbackError = "No se encontró el vídeo activo."
+                    playbackNotice = "No se encontró el vídeo activo."
                 } else {
                     val subtitle = MediaItem.SubtitleConfiguration.Builder(subtitleUri)
                         .setMimeType(mimeType)
@@ -244,7 +249,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     activePlayer.prepare()
                     activePlayer.playWhenReady = wasPlaying
                     subtitleStatus = "Subtítulo cargado: $displayName"
-                    playbackError = null
+                    playbackNotice = null
                 }
             }
         }
@@ -254,7 +259,10 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
         while (true) {
             playbackPosition = activePlayer.currentPosition.coerceAtLeast(0L)
             playbackDuration = activePlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: 0L
-            delay(500L)
+            observedPlaybackState = activePlayer.playbackState
+            observedIsPlaying = activePlayer.isPlaying
+            volumeFraction = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxMusicVolume.toFloat()
+            delay(400L)
         }
     }
     LaunchedEffect(controlsVisible, toolsMenuExpanded) {
@@ -270,6 +278,12 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
         if (subtitleStatus != null) {
             delay(2_500L)
             subtitleStatus = null
+        }
+    }
+    LaunchedEffect(playbackNotice) {
+        if (playbackNotice != null) {
+            delay(3_000L)
+            playbackNotice = null
         }
     }
 
@@ -289,7 +303,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     useController = false
                     keepScreenOn = true
                     resizeMode = aspectMode
-                    setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                    setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                 }
             },
             update = { it.player = activePlayer; it.resizeMode = aspectMode },
@@ -327,7 +341,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                 Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PremiumPlayerAction(R.drawable.ic_player_rewind, "Retroceder 10 segundos", { activePlayer.seekTo((activePlayer.currentPosition - 10_000L).coerceAtLeast(0L)) }, Modifier.size(48.dp))
                     Surface(color = Color(0xB52A303A), shape = RoundedCornerShape(50), modifier = Modifier.size(64.dp).clickable { if (activePlayer.isPlaying) activePlayer.pause() else activePlayer.play() }) {
-                        Box(contentAlignment = Alignment.Center) { Icon(painter = painterResource(if (activePlayer.isPlaying) R.drawable.ic_player_pause else R.drawable.ic_player_play), contentDescription = if (activePlayer.isPlaying) "Pausar" else "Reproducir", tint = Color.White, modifier = Modifier.size(30.dp)) }
+                        Box(contentAlignment = Alignment.Center) { Icon(painter = painterResource(if (observedIsPlaying) R.drawable.ic_player_pause else R.drawable.ic_player_play), contentDescription = if (activePlayer.isPlaying) "Pausar" else "Reproducir", tint = Color.White, modifier = Modifier.size(30.dp)) }
                     }
                     PremiumPlayerAction(R.drawable.ic_player_forward, "Avanzar 10 segundos", { val end = if (playbackDuration > 0L) playbackDuration else Long.MAX_VALUE; activePlayer.seekTo((activePlayer.currentPosition + 10_000L).coerceAtMost(end)) }, Modifier.size(48.dp))
                 }
@@ -337,7 +351,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                         Text("  /  ", color = Color(0xFF9AA4B2), fontSize = 12.sp)
                         Text(formatPlaybackTime(playbackDuration), color = Color(0xFFD1D7E0), fontSize = 12.sp)
                         Spacer(Modifier.weight(1f))
-                        Text(if (activePlayer.isPlaying) "REPRODUCIENDO" else "EN PAUSA", color = Color(0xFFB7C4D3), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(if (observedIsPlaying) "REPRODUCIENDO" else "EN PAUSA", color = Color(0xFFB7C4D3), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     }
                     Slider(value = if (playbackDuration > 0L) playbackPosition.coerceIn(0L, playbackDuration).toFloat() / playbackDuration.toFloat() else 0f, onValueChange = { fraction -> if (playbackDuration > 0L) playbackPosition = (playbackDuration * fraction).toLong() }, onValueChangeFinished = { if (playbackDuration > 0L) activePlayer.seekTo(playbackPosition.coerceIn(0L, playbackDuration)) }, enabled = playbackDuration > 0L, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFF12B8F2), inactiveTrackColor = Color(0xFF515966)))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -378,7 +392,75 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
             }
         }
         gestureFeedback?.let { feedback -> Surface(color = Color(0xE6171D27), shape = RoundedCornerShape(10.dp), modifier = Modifier.align(Alignment.Center)) { Text(feedback, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) } }
-        playbackError?.let { message -> Surface(color = Color(0xDD361C24), shape = RoundedCornerShape(10.dp), modifier = Modifier.align(Alignment.BottomCenter).padding(14.dp)) { Text(message, color = Color(0xFFFFDAD6), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) } }
+        when {
+            playbackError != null -> Surface(
+                color = Color(0xF01A202B),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.align(Alignment.Center).padding(28.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("No se pudo reproducir", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text(playbackError.orEmpty(), color = Color(0xFFCBD5E1), fontSize = 12.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            playbackError = null
+                            activePlayer.prepare()
+                            activePlayer.play()
+                        }) {
+                            Text("REINTENTAR", color = Color(0xFF42D9FF), fontWeight = FontWeight.Bold)
+                        }
+                        TextButton(onClick = onBack) {
+                            Text("VOLVER", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            observedPlaybackState == Player.STATE_BUFFERING -> Surface(
+                color = Color(0xCC111823),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = Color(0xFF42D9FF),
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text("Cargando vídeo…", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            observedPlaybackState == Player.STATE_ENDED -> Surface(
+                color = Color(0xF01A202B),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.align(Alignment.Center).padding(28.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("Vídeo terminado", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("La reproducción ha llegado al final.", color = Color(0xFFCBD5E1), fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                    TextButton(onClick = {
+                        activePlayer.seekTo(0L)
+                        activePlayer.play()
+                    }) {
+                        Text("REPRODUCIR DE NUEVO", color = Color(0xFF42D9FF), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        playbackNotice?.let { message -> Surface(color = Color(0xDD361C24), shape = RoundedCornerShape(10.dp), modifier = Modifier.align(Alignment.BottomCenter).padding(14.dp)) { Text(message, color = Color(0xFFFFDAD6), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) } }
         subtitleStatus?.let { message -> Text(message, color = Color.White, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 10.dp).background(Color(0x99080B13), RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 6.dp)) }
     }
     if (showResumePrompt) {

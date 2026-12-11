@@ -7,7 +7,7 @@
 **Última revisión completa:** 11 de diciembre de 2026  
 **Repositorio:** [Alejandrokiriatos/ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)  
 **Rama principal:** `main`  
-**Versión de referencia revisada:** 0.4.2 (`versionCode 17`)  
+**Versión de referencia revisada:** 0.4.3 (`versionCode 18`)  
 **Estado general:** base funcional implementada; faltan pruebas físicas, pulido de interfaz y varias funciones avanzadas.
 
 ---
@@ -245,11 +245,12 @@ La siguiente lista se verificó contra el código de `main`, no solo contra desc
 - [x] Mantener pantalla encendida durante reproducción.
 - [~] El diseño premium 0.4.1 está implementado en código, pero falta validación visual/táctil en el teléfono real y un ciclo de pulido.
 - [x] Sincronizar los valores de los sliders de brillo y volumen con los gestos verticales del reproductor.
-- [~] Sincronizar además el volumen mostrado con cambios externos del sistema, como teclas físicas, y validar ambos sliders en dispositivo.
+- [x] Sincronizar también el volumen mostrado con cambios externos del sistema, como teclas físicas, mediante lectura periódica del volumen multimedia; falta validación física de ambos sliders.
+- [x] Mostrar estados propios de carga, error recuperable y reproducción terminada, con acciones reales de reintento y repetición; falta validación visual en el teléfono.
 - [x] Sustituir los glifos de los controles principales por iconos vectoriales propios (retroceso, menú, subtítulos, play/pause, seek, brillo, volumen, aspecto y ocultar controles).
 - [~] Ajuste inicial de hitboxes: acciones rápidas con área interactiva predeterminada de 48 dp; falta calibrar espaciado, tamaños y márgenes en vertical, horizontal y tablet.
 - [x] Retirar temporalmente los accesos de favorito y bloqueo que eran marcadores sin funcionalidad; volverán cuando exista la implementación real.
-- [ ] Completar los estados de carga, buffering, error, reproducción terminada y archivo no compatible con UI propia cuidada.
+- [x] UI propia para buffering, error recuperable y reproducción terminada con acciones reales; queda pendiente validar visualmente en teléfono y cubrir archivos no compatibles con mensajes específicos.
 - [ ] Añadir gesto de pellizcar para zoom de imagen.
 - [ ] Añadir búsqueda horizontal por deslizamiento/arrastre, con zonas de gesto que no choquen con la barra de reproducción.
 - [ ] Añadir modo de pantalla/rotación con comportamiento compatible con las restricciones de Android.
@@ -397,6 +398,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 - [x] Completar la selección explícita de velocidad, audio, subtítulos y modos de imagen.
 - [x] Retirar controles de marcador sin funcionalidad (favorito/bloqueo) y anterior/siguiente sin cola.
 - [ ] Probar vertical/horizontal en teléfono real y ajustar.
+- [x] Implementar estados visuales propios de buffering, error y vídeo terminado; pendiente validar en dispositivo.
 - [~] Confirmar autoocultación y ausencia de elementos permanentes; implementado en código, pendiente validar en dispositivo.
 
 **Criterio de aceptación:** se puede ver un vídeo con controles premium, proporcionados, funcionales y autoocultables; todas las acciones visibles hacen algo real; al ocultar los controles queda la imagen limpia.
@@ -465,13 +467,14 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 ## 6. Versión actual y evidencia
 
-**Versión de código revisada:** 0.4.2  
-**versionCode:** 17  
+**Versión de código revisada:** 0.4.3  
+**versionCode:** 18  
 **Build debug:** pendiente de verificación CI para esta versión.
 
 - [Build 106 / versión 0.4.0 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48757436080)
 - La versión 0.4.1 añadió iconos vectoriales, sincronización de sliders y selector explícito de velocidad. Su CI falló porque `PlayerScreen.kt` no importaba `com.ank.player.R`; el import se corrigió en 0.4.2.
-- La versión 0.4.2 contiene esa corrección y requiere una nueva compilación CI.
+- La versión 0.4.2 contiene la corrección del import `R` y los ajustes iniciales de áreas táctiles y aviso de subtítulo.
+- La versión 0.4.3 sincroniza el volumen con cambios externos del sistema y añade estados visuales propios de buffering, error y reproducción terminada; requiere validación CI.
 - [Repositorio ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)
 
 **No consta prueba física documentada.** Por tanto, no se considera verificada en un teléfono real la apariencia de 0.4.1, la interacción de los controles, rotación, gestos, permisos o funcionamiento prolongado del servicio.
@@ -482,6 +485,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 | Fecha | Versión/commit | Trabajo | Estado |
 |---|---|---|---|
+| 11-12-2026 | 0.4.3 | Sincronización del slider con volumen externo; estados propios de buffering, error recuperable y vídeo terminado; versionCode 18 | [~] Código integrado; CI pendiente |
 | 11-12-2026 | 0.4.2 | Corrección del import `com.ank.player.R`; hitboxes rápidos de 48 dp; aviso de subtítulo temporal (2,5 s) para evitar overlays permanentes; versionCode 17 | [~] Cambios integrados; CI pendiente |
 | 11-12-2026 | 0.4.1 | Iconos vectoriales propios, sliders sincronizados con gestos, selector explícito de velocidad y retirada de acciones ficticias/controles sin cola real | [x] Código integrado; CI fallido por import faltante, corregido en 0.4.2 |
 | 11-12-2026 | Proyecto | Estudio comparativo de MX Player, VLC, mpv-android y Just+; creación de MASTER_PLAN.md y AGENTS.md; regla obligatoria de lectura antes de cambiar el repositorio | [x] Guardado en main |
