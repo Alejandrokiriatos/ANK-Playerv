@@ -243,12 +243,12 @@ La siguiente lista se verificó contra el código de `main`, no solo contra desc
 - [x] Controles deslizantes visibles de brillo y volumen en la capa propia.
 - [x] Modos de imagen Fit, Zoom y Fill/Estirar.
 - [x] Mantener pantalla encendida durante reproducción.
-- [~] El diseño premium 0.4.0 está implementado en código, pero falta validación visual/táctil en el teléfono real y un ciclo de pulido.
-- [x] Sincronizar los valores de los sliders de brillo y volumen con los gestos verticales del reproductor.\n- [~] Sincronizar además el volumen mostrado con cambios externos del sistema, como teclas físicas, y validar ambos sliders en dispositivo.
+- [~] El diseño premium 0.4.1 está implementado en código, pero falta validación visual/táctil en el teléfono real y un ciclo de pulido.
+- [x] Sincronizar los valores de los sliders de brillo y volumen con los gestos verticales del reproductor.
+- [~] Sincronizar además el volumen mostrado con cambios externos del sistema, como teclas físicas, y validar ambos sliders en dispositivo.
 - [x] Sustituir los glifos de los controles principales por iconos vectoriales propios (retroceso, menú, subtítulos, play/pause, seek, brillo, volumen, aspecto y ocultar controles).
 - [ ] Ajustar espaciado, hitboxes, tamaños y márgenes a móvil vertical, horizontal y tablet.
-- [ ] Implementar bloqueo real de controles; actualmente el acceso inferior es solo un marcador.
-- [ ] Implementar favoritos reales desde el reproductor; la estrella actual no guarda un favorito.
+- [x] Retirar temporalmente los accesos de favorito y bloqueo que eran marcadores sin funcionalidad; volverán cuando exista la implementación real.
 - [ ] Completar los estados de carga, buffering, error, reproducción terminada y archivo no compatible con UI propia cuidada.
 - [ ] Añadir gesto de pellizcar para zoom de imagen.
 - [ ] Añadir búsqueda horizontal por deslizamiento/arrastre, con zonas de gesto que no choquen con la barra de reproducción.
@@ -389,14 +389,14 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 ### Fase 1 — Terminar el reproductor premium (PRIORIDAD MÁXIMA)
 
-- [~] Sustituir los controles nativos por una capa Compose propia siguiendo la referencia aprobada (v0.4.0).
-- [ ] Reemplazar glifos de texto por iconos vectoriales uniformes.
-- [ ] Corregir proporciones, espaciado y zonas táctiles.
-- [ ] Sincronizar sliders de brillo/volumen con los gestos.
-- [ ] Completar menú Más y opciones reales.
-- [ ] Implementar o retirar controles que hoy son marcadores (favorito y bloqueo).
+- [~] Sustituir los controles nativos por una capa Compose propia siguiendo la referencia aprobada (v0.4.1).
+- [x] Reemplazar los glifos principales por iconos vectoriales propios.
+- [~] Corregir proporciones, espaciado y zonas táctiles; ajuste inicial realizado, falta prueba física.
+- [x] Sincronizar sliders de brillo/volumen con los gestos verticales.
+- [x] Completar la selección explícita de velocidad, audio, subtítulos y modos de imagen.
+- [x] Retirar controles de marcador sin funcionalidad (favorito/bloqueo) y anterior/siguiente sin cola.
 - [ ] Probar vertical/horizontal en teléfono real y ajustar.
-- [ ] Confirmar que los controles se ocultan sin dejar elementos permanentes.
+- [~] Confirmar autoocultación y ausencia de elementos permanentes; implementado en código, pendiente validar en dispositivo.
 
 **Criterio de aceptación:** se puede ver un vídeo con controles premium, proporcionados, funcionales y autoocultables; todas las acciones visibles hacen algo real; al ocultar los controles queda la imagen limpia.
 
@@ -464,11 +464,12 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 ## 6. Versión actual y evidencia
 
-**Versión de código revisada:** 0.4.0  
-**versionCode:** 15  
-**Build debug:** compilación y pruebas JVM completadas con éxito en GitHub Actions, run 106.
+**Versión de código revisada:** 0.4.1  
+**versionCode:** 16  
+**Build debug:** pendiente de verificación CI para esta versión.
 
-- [Build 106 / versión 0.4.0 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48757436080)\n- La versión 0.4.1 añade iconos vectoriales, sincronización de sliders y selector explícito de velocidad; su compilación CI está pendiente.
+- [Build 106 / versión 0.4.0 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48757436080)
+- La versión 0.4.1 añade iconos vectoriales, sincronización de sliders y selector explícito de velocidad; su compilación CI está pendiente.
 - [Repositorio ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)
 
 **No consta prueba física documentada.** Por tanto, no se considera verificada en un teléfono real la apariencia de 0.4.1, la interacción de los controles, rotación, gestos, permisos o funcionamiento prolongado del servicio.
