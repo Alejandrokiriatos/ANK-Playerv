@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Size
+import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -97,6 +98,7 @@ fun VideoLibraryScreen(
     BackHandler {
         if (selectedFolder != null) {
             selectedFolder = null
+            folderMode = true
         } else {
             onBack()
         }
@@ -152,7 +154,17 @@ fun VideoLibraryScreen(
     }
 
     val visibleFolders = remember(folders, searchText) {
-        folders.filter { it.path.contains(searchText, ignoreCase = true) }
+        val query = searchText.trim()
+        if (query.isBlank()) {
+            folders
+        } else {
+            folders.filter { folder ->
+                folder.path.contains(query, ignoreCase = true) ||
+                    folder.videos.any { video ->
+                        video.name.contains(query, ignoreCase = true)
+                    }
+            }
+        }
     }
 
     if (showWelcome) {
@@ -199,7 +211,12 @@ fun VideoLibraryScreen(
                 fontSize = 34.sp,
                 modifier = Modifier
                     .clickable {
-                        if (selectedFolder != null) selectedFolder = null else onBack()
+                        if (selectedFolder != null) {
+                            selectedFolder = null
+                            folderMode = true
+                        } else {
+                            onBack()
+                        }
                     }
                     .padding(end = 14.dp)
             )
@@ -318,7 +335,7 @@ fun VideoLibraryScreen(
                     decorationBox = { innerTextField ->
                         Box {
                             if (searchText.isEmpty()) {
-                                Text("Buscar vídeo o carpeta...", color = LibraryMuted, fontSize = 14.sp)
+                                Text("Buscar vídeos y carpetas...", color = LibraryMuted, fontSize = 14.sp)
                             }
                             innerTextField()
                         }
@@ -435,7 +452,10 @@ fun VideoLibraryScreen(
                     color = LibraryAccent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable { selectedFolder = null }
+                    modifier = Modifier.clickable {
+                        selectedFolder = null
+                        folderMode = true
+                    }
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
@@ -720,12 +740,33 @@ private fun formatSize(sizeBytes: Long): String {
 }
 
 
+private object ThumbnailMemoryCache {
+    private val maxSizeKb = (Runtime.getRuntime().maxMemory() / 1024L / 12L)
+        .coerceIn(1_024L, 16_384L)
+        .toInt()
+
+    private val cache = object : LruCache<String, Bitmap>(maxSizeKb) {
+        override fun sizeOf(key: String, value: Bitmap): Int {
+            return (value.byteCount / 1024).coerceAtLeast(1)
+        }
+    }
+
+    fun get(key: String): Bitmap? = cache.get(key)
+
+    fun put(key: String, bitmap: Bitmap) {
+        if (cache.get(key) == null) cache.put(key, bitmap)
+    }
+}
+
 @Composable
 private fun VideoThumbnail(video: LibraryVideo) {
     val context = LocalContext.current
-    val thumbnail by produceState<Bitmap?>(initialValue = null, key1 = video.uri) {
+    val thumbnailKey = "${video.uri}|${video.sizeBytes}|${video.dateAddedSeconds}"
+    val thumbnail by produceState<Bitmap?>(initialValue = null, key1 = thumbnailKey) {
         value = withContext(Dispatchers.IO) {
-            loadVideoThumbnail(context, video.uri)
+            ThumbnailMemoryCache.get(thumbnailKey) ?: loadVideoThumbnail(context, video.uri).also { bitmap ->
+                if (bitmap != null) ThumbnailMemoryCache.put(thumbnailKey, bitmap)
+            }
         }
     }
 
@@ -758,6 +799,11 @@ private fun loadVideoThumbnail(context: Context, uri: android.net.Uri): Bitmap? 
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             retriever.getScaledFrameAtTime(
+                1_000_000L,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                240,
+                160
+            ) ?: retriever.getScaledFrameAtTime(
                 0L,
                 MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
                 240,
@@ -770,6 +816,9 @@ private fun loadVideoThumbnail(context: Context, uri: android.net.Uri): Bitmap? 
             )
         } else {
             val frame = retriever.getFrameAtTime(
+                1_000_000L,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+            ) ?: retriever.getFrameAtTime(
                 0L,
                 MediaMetadataRetriever.OPTION_CLOSEST_SYNC
             ) ?: retriever.getFrameAtTime(
