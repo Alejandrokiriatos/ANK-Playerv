@@ -2,6 +2,7 @@ package com.ank.player.ui
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.database.Cursor
 import android.net.Uri
 import android.view.GestureDetector
@@ -14,7 +15,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -33,6 +36,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
+import kotlinx.coroutines.delay
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -46,12 +50,30 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     var subtitleStatus by remember(uri) { mutableStateOf<String?>(null) }
     var toolsMenuExpanded by remember { mutableStateOf(false) }
     var aspectMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
+    val playbackPreferences = remember(context) {
+        context.getSharedPreferences("ank_player_playback", Context.MODE_PRIVATE)
+    }
+    val progressKey = remember(uri) { playbackProgressKey(uri) }
+    val savedPositionMs = remember(uri, playbackPreferences) {
+        playbackPreferences.getLong(progressKey, 0L).coerceAtLeast(0L)
+    }
+    var showResumePrompt by remember(uri) {
+        mutableStateOf(savedPositionMs >= 10_000L)
+    }
 
-    val activePlayer = remember(uri) {
+    val activePlayer = remember(uri, savedPositionMs) {
         ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(uri))
+            val resumePosition = if (savedPositionMs >= 10_000L) savedPositionMs else 0L
+            setMediaItem(MediaItem.fromUri(uri), resumePosition)
             prepare()
-            playWhenReady = true
+            playWhenReady = resumePosition == 0L
+        }
+    }
+
+    LaunchedEffect(activePlayer, playbackPreferences, progressKey) {
+        while (true) {
+            delay(5_000L)
+            savePlaybackProgress(playbackPreferences, progressKey, activePlayer)
         }
     }
 
@@ -111,11 +133,18 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                 playbackError = error.localizedMessage
                     ?: "No se pudo reproducir este archivo."
             }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) {
+                    playbackPreferences.edit().remove(progressKey).apply()
+                }
+            }
         }
 
         activePlayer.addListener(listener)
 
         onDispose {
+            savePlaybackProgress(playbackPreferences, progressKey, activePlayer)
             activePlayer.removeListener(listener)
             activePlayer.release()
         }
@@ -284,6 +313,78 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     .padding(horizontal = 9.dp, vertical = 6.dp)
             )
         }
+    }
+
+    if (showResumePrompt) {
+        AlertDialog(
+            onDismissRequest = {
+                showResumePrompt = false
+                activePlayer.playWhenReady = true
+            },
+            containerColor = Color(0xFF172338),
+            title = {
+                Text(
+                    "¿Continuar viendo?",
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            },
+            text = {
+                Text(
+                    "Dejaste este vídeo en ${formatPlaybackTime(savedPositionMs)}.",
+                    color = Color(0xFFD0D9E8)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showResumePrompt = false
+                    activePlayer.playWhenReady = true
+                }) {
+                    Text("CONTINUAR", color = Color(0xFF42D9FF), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    playbackPreferences.edit().remove(progressKey).apply()
+                    activePlayer.seekTo(0L)
+                    activePlayer.playWhenReady = true
+                    showResumePrompt = false
+                }) {
+                    Text("DESDE EL INICIO", color = Color.White)
+                }
+            }
+        )
+    }
+}
+
+private fun playbackProgressKey(uri: Uri): String = "position_$uri"
+
+private fun savePlaybackProgress(
+    preferences: SharedPreferences,
+    key: String,
+    player: Player
+) {
+    val position = player.currentPosition.coerceAtLeast(0L)
+    val duration = player.duration
+    val nearlyFinished = duration > 0L && duration != C.TIME_UNSET &&
+        duration - position <= 30_000L
+
+    if (player.playbackState == Player.STATE_ENDED || nearlyFinished) {
+        preferences.edit().remove(key).apply()
+    } else if (position > 0L) {
+        preferences.edit().putLong(key, position).apply()
+    }
+}
+
+private fun formatPlaybackTime(positionMs: Long): String {
+    val seconds = (positionMs / 1_000L).coerceAtLeast(0L)
+    val hours = seconds / 3_600L
+    val minutes = (seconds % 3_600L) / 60L
+    val remainingSeconds = seconds % 60L
+    return if (hours > 0L) {
+        String.format("%d:%02d:%02d", hours, minutes, remainingSeconds)
+    } else {
+        String.format("%d:%02d", minutes, remainingSeconds)
     }
 }
 
