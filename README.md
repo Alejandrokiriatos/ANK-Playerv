@@ -6,7 +6,7 @@ ANK Player is an Android-first local video player built with Kotlin, Jetpack Com
 
 - App name: ANK Player
 - Android application ID: `com.ank.player`
-- Development version: 0.3.1
+- Development version: 0.4.0
 - Minimum Android version: Android 6.0 (API 23)
 
 ## Implemented foundation
@@ -63,4 +63,4 @@ The application ID must remain `com.ank.player`. A private release keystore must
 
 ## Development status
 
-Version 0.3.1 focuses on stability: library state restoration, retry after scan errors, cancellation-safe MediaStore scanning, reliable handling of incoming video intents and event-driven playback-progress saving. The project still requires functional testing on physical Android devices, especially Telegram/WhatsApp folders, partial media permission, rotation, notification controls, fullscreen gestures and long playback sessions.
+Version 0.4.0 replaces the default Media3 controls with a single Compose player interface: file header, center transport controls, seek timeline, quick subtitle actions and a compact options menu. Controls auto-hide after inactivity and reappear with a tap. The project still requires functional testing on physical Android devices, especially gesture interaction, portrait/landscape layouts, subtitle selection, notification controls and long playback sessions.
