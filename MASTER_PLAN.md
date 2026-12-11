@@ -479,6 +479,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 | Fecha | Versión/commit | Trabajo | Estado |
 |---|---|---|---|
+| 11-12-2026 | Proyecto | Estudio comparativo de MX Player, VLC, mpv-android y Just+; creación de MASTER_PLAN.md y AGENTS.md; regla obligatoria de lectura antes de cambiar el repositorio | [x] Guardado en main |
 | 11-12-2026 | 0.4.0 | Primera interfaz propia Compose, controles centrales, barra de progreso, menú, sliders de brillo/volumen y autoocultación | [~] Implementada; falta validar/pulir en dispositivo |
 | 11-12-2026 | 0.3.1 | Estado de navegación, reintento de escaneo, gestión de intents y guardado de progreso por eventos; pruebas unitarias | [x] Compilado y pruebas JVM aprobadas |
 | 11-12-2026 | 0.3.0 | Correcciones de biblioteca, brillo, búsqueda global, caché LRU de miniaturas y apertura compartida | [x] Compilado |
