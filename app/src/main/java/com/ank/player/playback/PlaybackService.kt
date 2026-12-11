@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -14,6 +15,7 @@ import androidx.media3.session.MediaSessionService
  * playback alive when the activity or player screen is no longer visible and provides
  * the system media notification and lock-screen controls.
  */
+@OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var mediaSession: MediaSession
@@ -60,10 +62,12 @@ class PlaybackService : MediaSessionService() {
         progressHandler.removeCallbacks(progressSaver)
         if (::player.isInitialized) {
             savePlaybackProgress()
-            player.release()
         }
         if (::mediaSession.isInitialized) {
             mediaSession.release()
+        }
+        if (::player.isInitialized) {
+            player.release()
         }
         super.onDestroy()
     }
