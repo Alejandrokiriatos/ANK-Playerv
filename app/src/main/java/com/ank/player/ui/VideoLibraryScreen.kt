@@ -11,10 +11,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -32,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -474,12 +478,15 @@ fun VideoLibraryScreen(
                             )
                         }
                     } else {
-                        LazyColumn(
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
                             modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                            contentPadding = PaddingValues(bottom = 18.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             items(visibleFolders, key = { it.path }) { folder ->
-                                FolderRow(folder = folder) {
+                                FolderCard(folder = folder) {
                                     selectedFolder = folder.path
                                     folderMode = false
                                 }
@@ -539,47 +546,74 @@ private fun LibraryTab(
 }
 
 @Composable
-private fun FolderRow(folder: VideoFolder, onClick: () -> Unit) {
-    Row(
+private fun FolderCard(folder: VideoFolder, onClick: () -> Unit) {
+    Surface(
+        color = LibraryCard,
+        shape = RoundedCornerShape(18.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
-            .background(LibraryCard)
+            .height(132.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 15.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(43.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF1D344A)),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.padding(13.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("▰", color = LibraryAccent, fontSize = 21.sp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(Color(0xFF20384E)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(Modifier.size(25.dp)) {
+                        val folder = Path().apply {
+                            moveTo(size.width * 0.08f, size.height * 0.27f)
+                            lineTo(size.width * 0.40f, size.height * 0.27f)
+                            lineTo(size.width * 0.52f, size.height * 0.40f)
+                            lineTo(size.width * 0.92f, size.height * 0.40f)
+                            lineTo(size.width * 0.86f, size.height * 0.86f)
+                            lineTo(size.width * 0.12f, size.height * 0.86f)
+                            close()
+                        }
+                        drawPath(folder, Color(0xFF55DDF8))
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Surface(
+                    color = Color(0xFF20394F),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(
+                        text = folder.videos.size.toString(),
+                        color = LibraryAccent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                    )
+                }
+            }
+            Column {
+                Text(
+                    text = folder.path.substringAfterLast('/').ifBlank { "Vídeos" },
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = folder.path,
+                    color = LibraryMuted,
+                    fontSize = 9.sp,
+                    maxLines = 1
+                )
+            }
         }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                folder.path.substringAfterLast('/'),
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1
-            )
-            Text(
-                folder.path,
-                color = LibraryMuted,
-                fontSize = 10.sp,
-                maxLines = 1
-            )
-        }
-        Text(
-            "${folder.videos.size}",
-            color = LibraryAccent,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold
-        )
     }
 }
 
