@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Slider
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -265,7 +267,15 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
             factory = { viewContext ->
-                AnkGesturePlayerView(viewContext, activePlayer, { gestureFeedback = it }, { controlsVisible = !controlsVisible }).apply {
+                AnkGesturePlayerView(
+                context = viewContext,
+                mediaPlayer = activePlayer,
+                onGestureFeedback = { gestureFeedback = it },
+                onToggleControls = { controlsVisible = !controlsVisible },
+                onShowControls = { controlsVisible = true },
+                onBrightnessChanged = { brightnessFraction = it },
+                onVolumeChanged = { volumeFraction = it }
+            ).apply {
                     player = activePlayer
                     useController = false
                     keepScreenOn = true
@@ -279,16 +289,15 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
         if (controlsVisible) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = arrayOf(0f to Color(0xCC000000), 0.22f to Color.Transparent, 0.68f to Color.Transparent, 1f to Color(0xE6000000))))) {
                 Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PremiumPlayerAction("‹", onBack)
+                    PremiumPlayerAction(R.drawable.ic_player_back, "Volver", onBack)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("ANK Player", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text(subtitleName(context.contentResolver, uri), color = Color(0xFFCAD2DE), fontSize = 11.sp, maxLines = 1)
                     }
-                    PremiumPlayerAction("CC", { showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos") })
-                    PremiumPlayerAction("★", { subtitleStatus = "Favoritos: próximamente" })
+                    PremiumPlayerAction(R.drawable.ic_player_subtitles, "Subtítulos", { showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos") })
                     Box {
-                        PremiumPlayerAction("⋮", { toolsMenuExpanded = true })
+                        PremiumPlayerAction(R.drawable.ic_player_more, "Más opciones", { toolsMenuExpanded = true })
                         DropdownMenu(expanded = toolsMenuExpanded, onDismissRequest = { toolsMenuExpanded = false }, modifier = Modifier.background(Color(0xFF151B24))) {
                             DropdownMenuItem(text = { Text("Velocidad: ${activePlayer.playbackParameters.speed}x", color = Color.White) }, onClick = {
                                 val options = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
@@ -306,13 +315,11 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     }
                 }
                 Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PremiumPlayerAction("|◀", { activePlayer.seekToPrevious() }, Modifier.size(36.dp))
-                    PremiumPlayerAction("↶10", { activePlayer.seekTo((activePlayer.currentPosition - 10_000L).coerceAtLeast(0L)) }, Modifier.size(44.dp))
+                    PremiumPlayerAction(R.drawable.ic_player_rewind, "Retroceder 10 segundos", { activePlayer.seekTo((activePlayer.currentPosition - 10_000L).coerceAtLeast(0L)) }, Modifier.size(48.dp))
                     Surface(color = Color(0xB52A303A), shape = RoundedCornerShape(50), modifier = Modifier.size(64.dp).clickable { if (activePlayer.isPlaying) activePlayer.pause() else activePlayer.play() }) {
-                        Box(contentAlignment = Alignment.Center) { Text(if (activePlayer.isPlaying) "Ⅱ" else "▶", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold) }
+                        Box(contentAlignment = Alignment.Center) { Icon(painter = painterResource(if (activePlayer.isPlaying) R.drawable.ic_player_pause else R.drawable.ic_player_play), contentDescription = if (activePlayer.isPlaying) "Pausar" else "Reproducir", tint = Color.White, modifier = Modifier.size(30.dp)) }
                     }
-                    PremiumPlayerAction("10↷", { val end = if (playbackDuration > 0L) playbackDuration else Long.MAX_VALUE; activePlayer.seekTo((activePlayer.currentPosition + 10_000L).coerceAtMost(end)) }, Modifier.size(52.dp))
-                    PremiumPlayerAction("▶|", { activePlayer.seekToNext() }, Modifier.size(36.dp))
+                    PremiumPlayerAction(R.drawable.ic_player_forward, "Avanzar 10 segundos", { val end = if (playbackDuration > 0L) playbackDuration else Long.MAX_VALUE; activePlayer.seekTo((activePlayer.currentPosition + 10_000L).coerceAtMost(end)) }, Modifier.size(48.dp))
                 }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 22.dp, vertical = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -324,7 +331,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     }
                     Slider(value = if (playbackDuration > 0L) playbackPosition.coerceIn(0L, playbackDuration).toFloat() / playbackDuration.toFloat() else 0f, onValueChange = { fraction -> if (playbackDuration > 0L) playbackPosition = (playbackDuration * fraction).toLong() }, onValueChangeFinished = { if (playbackDuration > 0L) activePlayer.seekTo(playbackPosition.coerceIn(0L, playbackDuration)) }, enabled = playbackDuration > 0L, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFF12B8F2), inactiveTrackColor = Color(0xFF515966)))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("☼", color = Color.White, fontSize = 20.sp)
+                        Icon(painter = painterResource(R.drawable.ic_player_brightness), contentDescription = "Brillo", tint = Color.White, modifier = Modifier.size(20.dp))
                         Slider(
                             value = brightnessFraction,
                             onValueChange = { value ->
@@ -339,7 +346,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                             colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFF12B8F2), inactiveTrackColor = Color(0xFF515966))
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("◖))", color = Color.White, fontSize = 16.sp)
+                        Icon(painter = painterResource(R.drawable.ic_player_volume), contentDescription = "Volumen", tint = Color.White, modifier = Modifier.size(20.dp))
                         Slider(
                             value = volumeFraction,
                             onValueChange = { value ->
@@ -352,11 +359,10 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(4.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        PremiumPlayerAction("▣", { gestureFeedback = "Bloqueo de controles: próximamente" })
                         Spacer(Modifier.weight(1f))
-                        PremiumPlayerAction("▱", { aspectMode = if (aspectMode == AspectRatioFrameLayout.RESIZE_MODE_FIT) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT })
-                        PremiumPlayerAction("CC", { showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos") })
-                        PremiumPlayerAction("⛶", { controlsVisible = false })
+                        PremiumPlayerAction(R.drawable.ic_player_aspect, "Ajuste de imagen", { aspectMode = if (aspectMode == AspectRatioFrameLayout.RESIZE_MODE_FIT) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT })
+                        PremiumPlayerAction(R.drawable.ic_player_subtitles, "Subtítulos", { showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos") })
+                        PremiumPlayerAction(R.drawable.ic_player_fullscreen, "Ocultar controles", { controlsVisible = false })
                     }
                 }
             }
@@ -507,7 +513,10 @@ private class AnkGesturePlayerView(
     context: Context,
     private val mediaPlayer: Player,
     private val onGestureFeedback: (String) -> Unit,
-    private val onToggleControls: () -> Unit
+    private val onToggleControls: () -> Unit,
+    private val onShowControls: () -> Unit,
+    private val onBrightnessChanged: (Float) -> Unit,
+    private val onVolumeChanged: (Float) -> Unit
 ) : PlayerView(context) {
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var volumeRemainder = 0f
@@ -548,6 +557,7 @@ private class AnkGesturePlayerView(
                     gestureBrightness = nextBrightness
                     attributes.screenBrightness = nextBrightness
                     activity.window.attributes = attributes
+                    onBrightnessChanged(nextBrightness)
                     onGestureFeedback("Brillo  ${(nextBrightness * 100).roundToInt()}%")
                     return true
                 }
@@ -563,6 +573,7 @@ private class AnkGesturePlayerView(
                     volumeRemainder -= steps
                 }
                 val volume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                onVolumeChanged(volume.toFloat() / maxVolume.toFloat())
                 onGestureFeedback("Volumen  $volume/$maxVolume")
                 return true
             }
@@ -592,7 +603,7 @@ private class AnkGesturePlayerView(
                 }
 
                 mediaPlayer.seekTo(target)
-                showController()
+                onShowControls()
                 return true
             }
         }
@@ -614,8 +625,21 @@ private fun Context.findActivity(): Activity? {
 }
 
 @Composable
-private fun PremiumPlayerAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier.size(42.dp)) {
-    Box(modifier = modifier.clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = Color.White, fontSize = if (label.length > 2) 14.sp else 22.sp, fontWeight = FontWeight.SemiBold)
+private fun PremiumPlayerAction(
+    iconRes: Int,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier.size(44.dp)
+) {
+    Box(
+        modifier = modifier.clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = description,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }
