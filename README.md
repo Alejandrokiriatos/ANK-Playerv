@@ -5,14 +5,14 @@ ANK Player is an Android-first video player built with Kotlin, Jetpack Compose a
 ## Project identity
 - App name: ANK Player
 - Android application ID: com.ank.player
-- Development version: 0.2.6
+- Development version: 0.2.7
 - Minimum Android version: Android 6.0 (API 23)
 
 ## Implemented foundation
 - Native Android application with a custom ANK interface and launcher icon.
 - Open local video files through Android's Storage Access Framework.
 - Immersive full-screen playback with controls inside the video surface.
-- Double-tap seeking (10 seconds back/forward).
+- Double-tap seeking (10 seconds back/forward).\n- Vertical swipe gestures: left side controls screen brightness, right side controls media volume, with an on-screen level indicator.
 - Playback powered by AndroidX Media3 / ExoPlayer.
 - Built-in Media3 controls for playback speed and supported audio track selection.
 - External subtitle files: SRT, WebVTT, SSA and TTML.\n- Per-video playback position is saved locally and can be resumed or restarted on the next opening.
@@ -46,4 +46,4 @@ The first engine is Media3. Actual file compatibility depends on the Android dev
 The application ID must remain com.ank.player. A private release keystore must be created and backed up before the first signed release. Never commit the keystore or its passwords to this repository. Every future release must use the same signing key to update an installed copy without uninstalling it.
 
 ## Development status
-The 0.2.6 build adds per-video playback progress saving and a resume/restart prompt. The 0.2.5 thumbnail update also adds direct frame extraction as a fallback when MediaStore returns no thumbnail. Each build still requires CI verification and functional testing on a physical Android phone, especially with public Telegram/WhatsApp folders, selected-video permission, rotation and fullscreen controls.
+The 0.2.7 build adds vertical swipe controls for screen brightness and media volume, with a temporary level indicator. The 0.2.6 build adds per-video playback progress saving and a resume/restart prompt. The 0.2.5 thumbnail update also adds direct frame extraction as a fallback when MediaStore returns no thumbnail. Each build still requires CI verification and functional testing on a physical Android phone, especially with public Telegram/WhatsApp folders, selected-video permission, rotation and fullscreen controls.
