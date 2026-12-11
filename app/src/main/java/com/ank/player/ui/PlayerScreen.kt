@@ -1,5 +1,7 @@
 package com.ank.player.ui
 
+import com.ank.player.R
+
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
