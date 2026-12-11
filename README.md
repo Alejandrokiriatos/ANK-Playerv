@@ -1,5 +1,7 @@
 # ANK Player
 
+> **Mandatory project workflow:** before making any repository change, read the complete [MASTER_PLAN.md](MASTER_PLAN.md). Update its checkboxes and change log with every completed task. See [AGENTS.md](AGENTS.md) for the required workflow.
+
 ANK Player is an Android-first local video player built with Kotlin, Jetpack Compose and AndroidX Media3.
 
 ## Project identity
