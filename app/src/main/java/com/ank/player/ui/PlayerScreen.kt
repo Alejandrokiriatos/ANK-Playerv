@@ -1,9 +1,11 @@
 package com.ank.player.ui
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.database.Cursor
+import android.media.AudioManager
 import android.net.Uri
 import android.view.GestureDetector
 import android.view.MotionEvent
@@ -37,6 +39,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -50,6 +53,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     var subtitleStatus by remember(uri) { mutableStateOf<String?>(null) }
     var toolsMenuExpanded by remember { mutableStateOf(false) }
     var aspectMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
+    var gestureFeedback by remember { mutableStateOf<String?>(null) }
     val playbackPreferences = remember(context) {
         context.getSharedPreferences("ank_player_playback", Context.MODE_PRIVATE)
     }
@@ -150,6 +154,13 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
         }
     }
 
+    LaunchedEffect(gestureFeedback) {
+        if (gestureFeedback != null) {
+            delay(900L)
+            gestureFeedback = null
+        }
+    }
+
     BackHandler(onBack = onBack)
 
     Box(
@@ -159,7 +170,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     ) {
         AndroidView(
             factory = { viewContext ->
-                AnkGesturePlayerView(viewContext, activePlayer).apply {
+                AnkGesturePlayerView(viewContext, activePlayer) { gestureFeedback = it }.apply {
                     player = activePlayer
                     useController = true
                     controllerAutoShow = true
@@ -280,6 +291,23 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                         aspectMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
                         toolsMenuExpanded = false
                     }
+                )
+            }
+        }
+
+
+        gestureFeedback?.let { feedback ->
+            Surface(
+                color = Color(0xE6172638),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                Text(
+                    text = feedback,
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 13.dp)
                 )
             }
         }
@@ -465,13 +493,58 @@ private fun subtitleMimeType(providerType: String?, displayName: String): String
 @OptIn(UnstableApi::class)
 private class AnkGesturePlayerView(
     context: Context,
-    private val mediaPlayer: Player
+    private val mediaPlayer: Player,
+    private val onGestureFeedback: (String) -> Unit
 ) : PlayerView(context) {
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private var volumeRemainder = 0f
 
     private val gestureDetector = GestureDetector(
         context,
         object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(event: MotionEvent): Boolean = true
+
+            override fun onScroll(
+                first: MotionEvent?,
+                current: MotionEvent,
+                distanceX: Float,
+                distanceY: Float
+            ): Boolean {
+                val start = first ?: return false
+                if (height <= 0 || kotlin.math.abs(current.y - start.y) <
+                    kotlin.math.abs(current.x - start.x) * 1.2f
+                ) return false
+
+                if (start.x < width * 0.5f) {
+                    val activity = context.findActivity() ?: return false
+                    val attributes = activity.window.attributes
+                    val currentBrightness = if (attributes.screenBrightness < 0f) {
+                        0.5f
+                    } else {
+                        attributes.screenBrightness
+                    }
+                    val nextBrightness = (currentBrightness + distanceY / height * 1.5f)
+                        .coerceIn(0.05f, 1f)
+                    attributes.screenBrightness = nextBrightness
+                    activity.window.attributes = attributes
+                    onGestureFeedback("Brillo  ${(nextBrightness * 100).roundToInt()}%")
+                    return true
+                }
+
+                val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                if (maxVolume <= 0) return false
+                volumeRemainder += distanceY / height * maxVolume * 1.5f
+                val steps = volumeRemainder.toInt()
+                if (steps != 0) {
+                    val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    val nextVolume = (currentVolume + steps).coerceIn(0, maxVolume)
+                    audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, nextVolume, 0)
+                    volumeRemainder -= steps
+                }
+                val volume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                onGestureFeedback("Volumen  $volume/$maxVolume")
+                return true
+            }
 
             override fun onDoubleTap(event: MotionEvent): Boolean {
                 val bottomControllerArea = 96f * resources.displayMetrics.density
@@ -503,4 +576,13 @@ private class AnkGesturePlayerView(
         gestureDetector.onTouchEvent(event)
         return super.dispatchTouchEvent(event)
     }
+}
+
+private fun Context.findActivity(): Activity? {
+    var current: Context = this
+    while (current is android.content.ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
 }
