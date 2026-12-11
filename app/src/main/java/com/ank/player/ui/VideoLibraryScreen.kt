@@ -309,20 +309,20 @@ fun VideoLibraryScreen(
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 LibraryTab(
-                    title = "VÍDEOS",
-                    selected = !folderMode,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        folderMode = false
-                        selectedFolder = null
-                    }
-                )
-                LibraryTab(
                     title = "CARPETAS",
                     selected = folderMode,
                     modifier = Modifier.weight(1f),
                     onClick = {
                         folderMode = true
+                        selectedFolder = null
+                    }
+                )
+                LibraryTab(
+                    title = "VÍDEOS",
+                    selected = !folderMode,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        folderMode = false
                         selectedFolder = null
                     }
                 )
@@ -370,26 +370,46 @@ fun VideoLibraryScreen(
                 }
 
                 folderMode && selectedFolder == null -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        items(visibleFolders, key = { it.path }) { folder ->
-                            FolderRow(folder = folder) {
-                                selectedFolder = folder.path
-                                folderMode = false
+                    if (visibleFolders.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                "No hay carpetas que coincidan con la búsqueda.",
+                                color = LibraryMuted,
+                                fontSize = 13.sp
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            items(visibleFolders, key = { it.path }) { folder ->
+                                FolderRow(folder = folder) {
+                                    selectedFolder = folder.path
+                                    folderMode = false
+                                }
                             }
                         }
                     }
                 }
 
                 else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(visibleVideos, key = { it.uri.toString() }) { video ->
-                            VideoRow(video = video, onClick = { onOpenVideo(video.uri) })
+                    if (visibleVideos.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                "No hay vídeos que coincidan con la búsqueda.",
+                                color = LibraryMuted,
+                                fontSize = 13.sp
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(visibleVideos, key = { it.uri.toString() }) { video ->
+                                VideoRow(video = video, onClick = { onOpenVideo(video.uri) })
+                            }
                         }
                     }
                 }
