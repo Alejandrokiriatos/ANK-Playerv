@@ -665,7 +665,7 @@ private fun PremiumPlayerAction(
     iconRes: Int,
     description: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier.size(44.dp)
+    modifier: Modifier = Modifier.size(48.dp)
 ) {
     Box(
         modifier = modifier.clickable(onClick = onClick),
