@@ -5,7 +5,7 @@ ANK Player is an Android-first video player built with Kotlin, Jetpack Compose a
 ## Project identity
 - App name: ANK Player
 - Android application ID: com.ank.player
-- Development version: 0.2.7
+- Development version: 0.2.8
 - Minimum Android version: Android 6.0 (API 23)
 
 ## Implemented foundation
@@ -46,4 +46,4 @@ The first engine is Media3. Actual file compatibility depends on the Android dev
 The application ID must remain com.ank.player. A private release keystore must be created and backed up before the first signed release. Never commit the keystore or its passwords to this repository. Every future release must use the same signing key to update an installed copy without uninstalling it.
 
 ## Development status
-The 0.2.7 build adds vertical swipe controls for screen brightness and media volume, with a temporary level indicator. The 0.2.6 build adds per-video playback progress saving and a resume/restart prompt. The 0.2.5 thumbnail update also adds direct frame extraction as a fallback when MediaStore returns no thumbnail. Each build still requires CI verification and functional testing on a physical Android phone, especially with public Telegram/WhatsApp folders, selected-video permission, rotation and fullscreen controls.
+The 0.2.8 build moves playback into a Media3 MediaSessionService, enabling playback outside the app screen plus system media notification and lock-screen controls. It also saves playback position from the service while playback continues in the background. The 0.2.7 build adds vertical swipe controls for screen brightness and media volume, with a temporary level indicator. The 0.2.6 build adds per-video playback progress saving and a resume/restart prompt. The 0.2.5 thumbnail update also adds direct frame extraction as a fallback when MediaStore returns no thumbnail. Each build still requires CI verification and functional testing on a physical Android phone, especially with public Telegram/WhatsApp folders, selected-video permission, rotation and fullscreen controls.
