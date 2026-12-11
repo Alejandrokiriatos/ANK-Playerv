@@ -214,29 +214,6 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
         }
     }
 
-    DisposableEffect(activePlayer) {
-        val listener = object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) {
-                playbackError = error.localizedMessage
-                    ?: "No se pudo reproducir este archivo."
-            }
-
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) {
-                    playbackPreferences.edit().remove(progressKey).apply()
-                }
-            }
-        }
-
-        activePlayer.addListener(listener)
-
-        onDispose {
-            savePlaybackProgress(playbackPreferences, progressKey, activePlayer)
-            activePlayer.removeListener(listener)
-            activePlayer.release()
-        }
-    }
-
     LaunchedEffect(gestureFeedback) {
         if (gestureFeedback != null) {
             delay(900L)
