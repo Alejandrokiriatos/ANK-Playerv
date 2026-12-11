@@ -2,6 +2,7 @@ package com.ank.player.ui
 
 import android.Manifest
 import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -689,28 +690,77 @@ private fun VideoThumbnail(video: LibraryVideo) {
     val context = LocalContext.current
     val thumbnail by produceState<Bitmap?>(initialValue = null, key1 = video.uri) {
         value = withContext(Dispatchers.IO) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                runCatching {
-                    context.contentResolver.loadThumbnail(
-                        video.uri,
-                        Size(180, 120),
-                        null
-                    )
-                }.getOrNull()
-            } else {
-                null
-            }
+            loadVideoThumbnail(context, video.uri)
         }
     }
 
     if (thumbnail != null) {
         Image(
             bitmap = thumbnail!!.asImageBitmap(),
-            contentDescription = video.name,
+            contentDescription = "Miniatura del vídeo",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
     } else {
-        Text("▶", color = LibraryAccent, fontSize = 19.sp)
+        Text("VÍDEO", color = LibraryAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+private fun loadVideoThumbnail(context: Context, uri: android.net.Uri): Bitmap? {
+    // First ask Android's MediaStore thumbnail provider.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val mediaStoreThumbnail = runCatching {
+            context.contentResolver.loadThumbnail(uri, Size(240, 160), null)
+        }.getOrNull()
+        if (mediaStoreThumbnail != null) return mediaStoreThumbnail
+    }
+
+    // Some device/gallery providers fail to return MediaStore thumbnails.
+    // Fall back to decoding a frame directly from the content URI.
+    val retriever = MediaMetadataRetriever()
+    return try {
+        retriever.setDataSource(context, uri)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            retriever.getScaledFrameAtTime(
+                0L,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                240,
+                160
+            ) ?: retriever.getScaledFrameAtTime(
+                -1L,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                240,
+                160
+            )
+        } else {
+            val frame = retriever.getFrameAtTime(
+                0L,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+            ) ?: retriever.getFrameAtTime(
+                -1L,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+            )
+
+            frame?.let {
+                val scale = minOf(
+                    240f / it.width,
+                    160f / it.height,
+                    1f
+                )
+                val targetWidth = (it.width * scale).toInt().coerceAtLeast(1)
+                val targetHeight = (it.height * scale).toInt().coerceAtLeast(1)
+                if (targetWidth == it.width && targetHeight == it.height) {
+                    it
+                } else {
+                    Bitmap.createScaledBitmap(it, targetWidth, targetHeight, true)
+                        .also { scaled -> if (scaled !== it) it.recycle() }
+                }
+            }
+        }
+    } catch (_: Exception) {
+        null
+    } finally {
+        runCatching { retriever.release() }
     }
 }
