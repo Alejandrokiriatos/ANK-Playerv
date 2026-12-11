@@ -95,7 +95,7 @@ fun HomeScreen(
                 shape = CircleShape
             ) {
                 Text(
-                    text = "0.2.9",
+                    text = "0.3.0",
                     color = AnkCyan,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
