@@ -238,10 +238,10 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     resizeMode = aspectMode
                     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                     setControllerShowTimeoutMs(4_000)
-                    setControllerVisibilityListener { visibility ->
+                    setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { visibility: Int ->
                         controlsVisible = visibility == View.VISIBLE
                         if (!controlsVisible) toolsMenuExpanded = false
-                    }
+                    })
                 }
             },
             update = { playerView ->
