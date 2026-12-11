@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -78,6 +79,8 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     var subtitleStatus by remember(uri) { mutableStateOf<String?>(null) }
     var toolsMenuExpanded by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
+    var playbackPosition by remember { mutableLongStateOf(0L) }
+    var playbackDuration by remember { mutableLongStateOf(0L) }
     var aspectMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var gestureFeedback by remember { mutableStateOf<String?>(null) }
     val playbackPreferences = remember(context) {
@@ -235,6 +238,16 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
         }
     }
 
+    LaunchedEffect(activePlayer) {
+        while (true) {
+            playbackPosition = activePlayer.currentPosition.coerceAtLeast(0L)
+            playbackDuration = activePlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: 0L
+            delay(500L)
+        }
+    }
+    LaunchedEffect(controlsVisible, toolsMenuExpanded) {
+        if (controlsVisible && !toolsMenuExpanded) { delay(4_500L); controlsVisible = false }
+    }
     LaunchedEffect(gestureFeedback) {
         if (gestureFeedback != null) {
             delay(900L)
@@ -242,179 +255,85 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-    ) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
             factory = { viewContext ->
-                AnkGesturePlayerView(viewContext, activePlayer) { gestureFeedback = it }.apply {
+                AnkGesturePlayerView(viewContext, activePlayer, { gestureFeedback = it }, { controlsVisible = !controlsVisible }).apply {
                     player = activePlayer
-                    useController = true
-                    controllerAutoShow = true
+                    useController = false
                     keepScreenOn = true
                     resizeMode = aspectMode
                     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                    setControllerShowTimeoutMs(4_000)
-                    setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { visibility: Int ->
-                        controlsVisible = visibility == View.VISIBLE
-                        if (!controlsVisible) toolsMenuExpanded = false
-                    })
                 }
             },
-            update = { playerView ->
-                playerView.player = activePlayer
-                playerView.resizeMode = aspectMode
-            },
+            update = { it.player = activePlayer; it.resizeMode = aspectMode },
             modifier = Modifier.fillMaxSize()
         )
-
         if (controlsVisible) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xB805070B), Color.Transparent)
-                        )
-                    )
-                    .padding(start = 14.dp, top = 12.dp, bottom = 24.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    color = Color(0x66202A39),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.clickable(onClick = onBack)
-                ) {
-                    Text(
-                        text = "‹",
-                        color = Color.White,
-                        fontSize = 30.sp,
-                        lineHeight = 34.sp,
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 4.dp)
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 18.dp, bottom = 82.dp)
-            ) {
-                Surface(
-                    color = Color(0xDD172638),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clickable { toolsMenuExpanded = true }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "⋮",
-                            color = Color(0xFF70E4FF),
-                            fontSize = 27.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = arrayOf(0f to Color(0xCC000000), 0.22f to Color.Transparent, 0.68f to Color.Transparent, 1f to Color(0xE6000000))))) {
+                Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PremiumPlayerAction("‹", onBack)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("ANK Player", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(subtitleName(context.contentResolver, uri), color = Color(0xFFCAD2DE), fontSize = 11.sp, maxLines = 1)
+                    }
+                    PremiumPlayerAction("CC", { showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos") })
+                    PremiumPlayerAction("★", { subtitleStatus = "Favoritos: próximamente" })
+                    Box {
+                        PremiumPlayerAction("⋮", { toolsMenuExpanded = true })
+                        DropdownMenu(expanded = toolsMenuExpanded, onDismissRequest = { toolsMenuExpanded = false }, modifier = Modifier.background(Color(0xFF151B24))) {
+                            DropdownMenuItem(text = { Text("Velocidad: ${activePlayer.playbackParameters.speed}x", color = Color.White) }, onClick = {
+                                val options = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+                                val current = activePlayer.playbackParameters.speed
+                                val next = options[(options.indexOf(current).coerceAtLeast(0) + 1) % options.size]
+                                activePlayer.setPlaybackSpeed(next); toolsMenuExpanded = false
+                            })
+                            DropdownMenuItem(text = { Text("Pista de audio", color = Color.White) }, onClick = { toolsMenuExpanded = false; showTrackDialog(context, activePlayer, C.TRACK_TYPE_AUDIO, "Pistas de audio") })
+                            DropdownMenuItem(text = { Text("Subtítulos integrados", color = Color.White) }, onClick = { toolsMenuExpanded = false; showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos integrados") })
+                            DropdownMenuItem(text = { Text("Cargar subtítulos externos", color = Color.White) }, onClick = { toolsMenuExpanded = false; subtitlePicker.launch(arrayOf("*/*")) })
+                            DropdownMenuItem(text = { Text("Ajustar a pantalla", color = Color.White) }, onClick = { aspectMode = AspectRatioFrameLayout.RESIZE_MODE_FIT; toolsMenuExpanded = false })
+                            DropdownMenuItem(text = { Text("Ampliar para llenar", color = Color.White) }, onClick = { aspectMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM; toolsMenuExpanded = false })
+                            DropdownMenuItem(text = { Text("Estirar imagen", color = Color.White) }, onClick = { aspectMode = AspectRatioFrameLayout.RESIZE_MODE_FILL; toolsMenuExpanded = false })
+                        }
                     }
                 }
-                DropdownMenu(
-                    expanded = toolsMenuExpanded,
-                    onDismissRequest = { toolsMenuExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Pista de audio") },
-                        onClick = {
-                            toolsMenuExpanded = false
-                            showTrackDialog(context, activePlayer, C.TRACK_TYPE_AUDIO, "Pistas de audio")
+                Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                    PremiumPlayerAction("|◀", { activePlayer.seekToPrevious() }, Modifier.size(48.dp))
+                    PremiumPlayerAction("↶10", { activePlayer.seekTo((activePlayer.currentPosition - 10_000L).coerceAtLeast(0L)) }, Modifier.size(52.dp))
+                    Surface(color = Color(0xB52A303A), shape = RoundedCornerShape(50), modifier = Modifier.size(76.dp).clickable { if (activePlayer.isPlaying) activePlayer.pause() else activePlayer.play() }) {
+                        Box(contentAlignment = Alignment.Center) { Text(if (activePlayer.isPlaying) "Ⅱ" else "▶", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold) }
+                    }
+                    PremiumPlayerAction("10↷", { val end = if (playbackDuration > 0L) playbackDuration else Long.MAX_VALUE; activePlayer.seekTo((activePlayer.currentPosition + 10_000L).coerceAtMost(end)) }, Modifier.size(52.dp))
+                    PremiumPlayerAction("▶|", { activePlayer.seekToNext() }, Modifier.size(48.dp))
+                }
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 22.dp, vertical = 16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(formatPlaybackTime(playbackPosition), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("  /  ", color = Color(0xFF9AA4B2), fontSize = 12.sp)
+                        Text(formatPlaybackTime(playbackDuration), color = Color(0xFFD1D7E0), fontSize = 12.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text(if (activePlayer.isPlaying) "REPRODUCIENDO" else "EN PAUSA", color = Color(0xFFB7C4D3), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    }
+                    Slider(value = if (playbackDuration > 0L) playbackPosition.coerceIn(0L, playbackDuration).toFloat() / playbackDuration.toFloat() else 0f, onValueChange = { fraction -> if (playbackDuration > 0L) playbackPosition = (playbackDuration * fraction).toLong() }, onValueChangeFinished = { if (playbackDuration > 0L) activePlayer.seekTo(playbackPosition.coerceIn(0L, playbackDuration)) }, enabled = playbackDuration > 0L, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFF12B8F2), inactiveTrackColor = Color(0xFF515966)))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            PremiumPlayerAction("▣", { gestureFeedback = "Bloqueo de controles: próximamente" })
+                            PremiumPlayerAction("☼", { gestureFeedback = "Desliza a la izquierda para ajustar el brillo" })
+                            PremiumPlayerAction("◖))", { gestureFeedback = "Desliza a la derecha para ajustar el volumen" })
                         }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Subtítulos integrados") },
-                        onClick = {
-                            toolsMenuExpanded = false
-                            showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos integrados")
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Cargar subtítulos externos") },
-                        onClick = {
-                            toolsMenuExpanded = false
-                            subtitlePicker.launch(arrayOf("*/*"))
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Ajustar a pantalla") },
-                        onClick = {
-                            aspectMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            toolsMenuExpanded = false
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Ampliar para llenar") },
-                        onClick = {
-                            aspectMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                            toolsMenuExpanded = false
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Estirar imagen") },
-                        onClick = {
-                            aspectMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
-                            toolsMenuExpanded = false
-                        }
-                    )
+                        Spacer(Modifier.weight(1f))
+                        PremiumPlayerAction("▱", { aspectMode = if (aspectMode == AspectRatioFrameLayout.RESIZE_MODE_FIT) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT })
+                        PremiumPlayerAction("CC", { showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos") })
+                        PremiumPlayerAction("⛶", { controlsVisible = false })
+                    }
                 }
             }
         }
-
-        gestureFeedback?.let { feedback ->
-            Surface(
-                color = Color(0xE6172638),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.align(Alignment.Center)
-            ) {
-                Text(
-                    text = feedback,
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 13.dp)
-                )
-            }
-        }
-
-        playbackError?.let { message ->
-            Surface(
-                color = Color(0xDD361C24),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(14.dp)
-            ) {
-                Text(
-                    text = message,
-                    color = Color(0xFFFFDAD6),
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                )
-            }
-        }
-
-        subtitleStatus?.let { message ->
-            Text(
-                text = message,
-                color = Color.White,
-                fontSize = 10.sp,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 14.dp, bottom = 10.dp)
-                    .background(Color(0x99080B13), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 9.dp, vertical = 6.dp)
-            )
-        }
+        gestureFeedback?.let { feedback -> Surface(color = Color(0xE6171D27), shape = RoundedCornerShape(10.dp), modifier = Modifier.align(Alignment.Center)) { Text(feedback, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) } }
+        playbackError?.let { message -> Surface(color = Color(0xDD361C24), shape = RoundedCornerShape(10.dp), modifier = Modifier.align(Alignment.BottomCenter).padding(14.dp)) { Text(message, color = Color(0xFFFFDAD6), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) } }
+        subtitleStatus?.let { message -> Text(message, color = Color.White, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 10.dp).background(Color(0x99080B13), RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 6.dp)) }
     }
-
     if (showResumePrompt) {
         AlertDialog(
             onDismissRequest = {
@@ -556,7 +475,8 @@ private fun subtitleMimeType(providerType: String?, displayName: String): String
 private class AnkGesturePlayerView(
     context: Context,
     private val mediaPlayer: Player,
-    private val onGestureFeedback: (String) -> Unit
+    private val onGestureFeedback: (String) -> Unit,
+    private val onToggleControls: () -> Unit
 ) : PlayerView(context) {
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var volumeRemainder = 0f
@@ -616,6 +536,11 @@ private class AnkGesturePlayerView(
                 return true
             }
 
+            override fun onSingleTapConfirmed(event: MotionEvent): Boolean {
+                onToggleControls()
+                return true
+            }
+
             override fun onDoubleTap(event: MotionEvent): Boolean {
                 val bottomControllerArea = 96f * resources.displayMetrics.density
                 val topOverlayArea = 64f * resources.displayMetrics.density
@@ -655,4 +580,11 @@ private fun Context.findActivity(): Activity? {
         current = current.baseContext
     }
     return current as? Activity
+}
+
+@Composable
+private fun PremiumPlayerAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier.size(42.dp)) {
+    Box(modifier = modifier.clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(label, color = Color.White, fontSize = if (label.length > 2) 14.sp else 22.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
