@@ -1,6 +1,7 @@
 package com.ank.player.ui
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -29,19 +30,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.ank.player.playback.PlaybackService
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 
@@ -65,19 +70,97 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
         mutableStateOf(savedPositionMs >= 10_000L)
     }
 
-    val activePlayer = remember(uri, savedPositionMs) {
-        ExoPlayer.Builder(context).build().apply {
-            val resumePosition = if (savedPositionMs >= 10_000L) savedPositionMs else 0L
-            setMediaItem(MediaItem.fromUri(uri), resumePosition)
-            prepare()
-            playWhenReady = resumePosition == 0L
+    val sessionToken = remember(context) {
+        SessionToken(context, ComponentName(context, PlaybackService::class.java))
+    }
+    var connectedController by remember(uri) { mutableStateOf<MediaController?>(null) }
+
+    DisposableEffect(uri, sessionToken) {
+        val controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
+        var disposed = false
+
+        controllerFuture.addListener({
+            try {
+                val connected = controllerFuture.get()
+                if (disposed) return@addListener
+
+                connectedController = connected
+                val currentUri = connected.currentMediaItem?.localConfiguration?.uri
+                if (currentUri?.toString() != uri.toString()) {
+                    val resumePosition = if (savedPositionMs >= 10_000L) savedPositionMs else 0L
+                    val metadata = MediaMetadata.Builder()
+                        .setTitle(subtitleName(context.contentResolver, uri))
+                        .build()
+                    val item = MediaItem.Builder()
+                        .setUri(uri)
+                        .setMediaMetadata(metadata)
+                        .build()
+
+                    connected.setMediaItem(item, resumePosition)
+                    connected.prepare()
+                    connected.playWhenReady = resumePosition == 0L
+                } else {
+                    // The service already owns this video; reconnect without resetting its position.
+                    showResumePrompt = false
+                    if (connected.playbackState == Player.STATE_ENDED) {
+                        connected.seekTo(0L)
+                        connected.play()
+                    }
+                }
+            } catch (error: Exception) {
+                if (!disposed) {
+                    playbackError = error.localizedMessage
+                        ?: "No se pudo conectar con el reproductor."
+                }
+            }
+        }, ContextCompat.getMainExecutor(context))
+
+        onDispose {
+            disposed = true
+            connectedController = null
+            MediaController.releaseFuture(controllerFuture)
         }
     }
 
-    LaunchedEffect(activePlayer, playbackPreferences, progressKey) {
-        while (true) {
-            delay(5_000L)
+    BackHandler(onBack = onBack)
+
+    val activePlayer = connectedController
+    if (activePlayer == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF080D17)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = playbackError ?: "CONECTANDO CON ANK PLAYER…",
+                color = Color(0xFF70E4FF),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        return
+    }
+
+    DisposableEffect(activePlayer) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                playbackError = error.localizedMessage
+                    ?: "No se pudo reproducir este archivo."
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) {
+                    playbackPreferences.edit().remove(progressKey).apply()
+                }
+            }
+        }
+
+        activePlayer.addListener(listener)
+
+        onDispose {
             savePlaybackProgress(playbackPreferences, progressKey, activePlayer)
+            activePlayer.removeListener(listener)
         }
     }
 
@@ -160,8 +243,6 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
             gestureFeedback = null
         }
     }
-
-    BackHandler(onBack = onBack)
 
     Box(
         modifier = Modifier
@@ -413,23 +494,6 @@ private fun formatPlaybackTime(positionMs: Long): String {
         String.format("%d:%02d:%02d", hours, minutes, remainingSeconds)
     } else {
         String.format("%d:%02d", minutes, remainingSeconds)
-    }
-}
-
-@Composable
-private fun OverlayAction(label: String, onClick: () -> Unit) {
-    Surface(
-        color = Color(0xAA172638),
-        shape = RoundedCornerShape(10.dp),
-        modifier = Modifier.clickable(onClick = onClick)
-    ) {
-        Text(
-            text = label,
-            color = Color(0xFF70E4FF),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-        )
     }
 }
 
