@@ -12,7 +12,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -38,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -606,41 +604,32 @@ private fun FolderCard(folder: VideoFolder, onClick: () -> Unit) {
         shape = RoundedCornerShape(18.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .height(132.dp)
+            .height(166.dp)
             .clickable(onClick = onClick)
     ) {
         Column(
-            modifier = Modifier.padding(13.dp),
+            modifier = Modifier.padding(9.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(104.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF20384E)),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(Color(0xFF20384E)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(Modifier.size(25.dp)) {
-                        val folder = Path().apply {
-                            moveTo(size.width * 0.08f, size.height * 0.27f)
-                            lineTo(size.width * 0.40f, size.height * 0.27f)
-                            lineTo(size.width * 0.52f, size.height * 0.40f)
-                            lineTo(size.width * 0.92f, size.height * 0.40f)
-                            lineTo(size.width * 0.86f, size.height * 0.86f)
-                            lineTo(size.width * 0.12f, size.height * 0.86f)
-                            close()
-                        }
-                        drawPath(folder, Color(0xFF55DDF8))
-                    }
+                // The scan is sorted by newest first; reuse the same thumbnail cache as video rows.
+                folder.videos.firstOrNull()?.let { coverVideo ->
+                    VideoThumbnail(coverVideo)
                 }
-                Spacer(Modifier.weight(1f))
+
                 Surface(
-                    color = Color(0xFF20394F),
-                    shape = RoundedCornerShape(10.dp)
+                    color = Color(0xE6202836),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(7.dp)
                 ) {
                     Text(
                         text = folder.videos.size.toString(),
@@ -651,6 +640,7 @@ private fun FolderCard(folder: VideoFolder, onClick: () -> Unit) {
                     )
                 }
             }
+
             Column {
                 Text(
                     text = folder.path.substringAfterLast('/').ifBlank { "Vídeos" },
@@ -659,7 +649,7 @@ private fun FolderCard(folder: VideoFolder, onClick: () -> Unit) {
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(3.dp))
                 Text(
                     text = folder.path,
                     color = LibraryMuted,
