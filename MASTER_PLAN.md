@@ -7,7 +7,7 @@
 **Última revisión completa:** 11 de diciembre de 2026  
 **Repositorio:** [Alejandrokiriatos/ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)  
 **Rama principal:** `main`  
-**Versión de referencia revisada:** 0.4.1 (`versionCode 16`)  
+**Versión de referencia revisada:** 0.4.2 (`versionCode 17`)  
 **Estado general:** base funcional implementada; faltan pruebas físicas, pulido de interfaz y varias funciones avanzadas.
 
 ---
@@ -183,7 +183,7 @@ No se deben añadir paneles, efectos ni elementos solo por decorar. La prioridad
 
 ---
 
-## 4. Estado real de ANK Player — versión 0.4.1
+## 4. Estado real de ANK Player — versión 0.4.2
 
 La siguiente lista se verificó contra el código de `main`, no solo contra descripciones antiguas.
 
@@ -464,12 +464,13 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 ## 6. Versión actual y evidencia
 
-**Versión de código revisada:** 0.4.1  
-**versionCode:** 16  
+**Versión de código revisada:** 0.4.2  
+**versionCode:** 17  
 **Build debug:** pendiente de verificación CI para esta versión.
 
 - [Build 106 / versión 0.4.0 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48757436080)
-- La versión 0.4.1 añade iconos vectoriales, sincronización de sliders y selector explícito de velocidad; su compilación CI está pendiente.
+- La versión 0.4.1 añadió iconos vectoriales, sincronización de sliders y selector explícito de velocidad. Su CI falló porque `PlayerScreen.kt` no importaba `com.ank.player.R`; el import se corrigió en 0.4.2.
+- La versión 0.4.2 contiene esa corrección y requiere una nueva compilación CI.
 - [Repositorio ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)
 
 **No consta prueba física documentada.** Por tanto, no se considera verificada en un teléfono real la apariencia de 0.4.1, la interacción de los controles, rotación, gestos, permisos o funcionamiento prolongado del servicio.
@@ -480,7 +481,8 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 | Fecha | Versión/commit | Trabajo | Estado |
 |---|---|---|---|
-| 11-12-2026 | 0.4.1 | Iconos vectoriales propios, sliders sincronizados con gestos, selector explícito de velocidad y retirada de acciones ficticias/controles sin cola real | [~] Código integrado; CI y prueba física pendientes |
+| 11-12-2026 | 0.4.2 | Corrección del import `com.ank.player.R` que hizo fallar la compilación de 0.4.1; versiónCode 17 | [~] Corrección integrada; CI pendiente |
+| 11-12-2026 | 0.4.1 | Iconos vectoriales propios, sliders sincronizados con gestos, selector explícito de velocidad y retirada de acciones ficticias/controles sin cola real | [x] Código integrado; CI fallido por import faltante, corregido en 0.4.2 |
 | 11-12-2026 | Proyecto | Estudio comparativo de MX Player, VLC, mpv-android y Just+; creación de MASTER_PLAN.md y AGENTS.md; regla obligatoria de lectura antes de cambiar el repositorio | [x] Guardado en main |
 | 11-12-2026 | 0.4.0 | Primera interfaz propia Compose, controles centrales, barra de progreso, menú, sliders de brillo/volumen y autoocultación | [~] Implementada; falta validar/pulir en dispositivo |
 | 11-12-2026 | 0.3.1 | Estado de navegación, reintento de escaneo, gestión de intents y guardado de progreso por eventos; pruebas unitarias | [x] Compilado y pruebas JVM aprobadas |
