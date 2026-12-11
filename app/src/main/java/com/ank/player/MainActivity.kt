@@ -13,6 +13,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -32,10 +33,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        incomingVideo = incomingVideoUri(intent)
+        incomingVideo = if (savedInstanceState == null) incomingVideoUri(intent) else null
         setContent {
             ANKPlayerTheme {
-                ANKPlayerApp(initialVideo = incomingVideo)
+                ANKPlayerApp(
+                    initialVideo = incomingVideo,
+                    onIncomingVideoConsumed = { incomingVideo = null }
+                )
             }
         }
     }
@@ -48,12 +52,15 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ANKPlayerApp(initialVideo: Uri?) {
+private fun ANKPlayerApp(
+    initialVideo: Uri?,
+    onIncomingVideoConsumed: () -> Unit
+) {
     val context = LocalContext.current
     val activity = context as? Activity
-    var selectedVideo by remember { mutableStateOf<Uri?>(null) }
-    var showLibrary by remember { mutableStateOf(initialVideo == null) }
-    var returnToLibrary by remember { mutableStateOf(false) }
+    var selectedVideo by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var showLibrary by rememberSaveable { mutableStateOf(initialVideo == null) }
+    var returnToLibrary by rememberSaveable { mutableStateOf(false) }
     var recentVideos by remember {
         mutableStateOf(loadRecentVideos(context))
     }
@@ -101,7 +108,10 @@ private fun ANKPlayerApp(initialVideo: Uri?) {
     }
 
     LaunchedEffect(initialVideo) {
-        initialVideo?.let { openSelectedVideo(it) }
+        initialVideo?.let {
+            openSelectedVideo(it)
+            onIncomingVideoConsumed()
+        }
     }
 
     val videoPicker = rememberLauncherForActivityResult(
