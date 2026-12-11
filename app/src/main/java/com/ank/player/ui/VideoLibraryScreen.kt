@@ -364,12 +364,19 @@ fun VideoLibraryScreen(
                 Box {
                     TextButton(onClick = { sortMenuExpanded = true }) {
                         Text(
-                            text = when (sortMode) {
-                                "name" -> "Nombre A–Z"
-                                "size" -> "Mayor tamaño"
-                                "duration" -> "Más duración"
-                                "count" -> "Más vídeos"
-                                else -> "Más recientes"
+                            text = if (folderMode) {
+                                when (sortMode) {
+                                    "count" -> "Más vídeos"
+                                    "recent" -> "Más recientes"
+                                    else -> "Nombre A–Z"
+                                }
+                            } else {
+                                when (sortMode) {
+                                    "name" -> "Nombre A–Z"
+                                    "size" -> "Mayor tamaño"
+                                    "duration" -> "Más duración"
+                                    else -> "Más recientes"
+                                }
                             },
                             color = LibraryAccent,
                             fontSize = 11.sp,
