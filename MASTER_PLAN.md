@@ -266,6 +266,7 @@ La siguiente lista se verificó contra el código de `main`, no solo contra desc
 - [x] Carga de subtítulos externos WebVTT.
 - [x] Carga de subtítulos externos SSA/ASS.
 - [x] Carga de subtítulos externos TTML.
+- [x] Aviso de subtítulo cargado con retirada automática tras 2,5 segundos para no dejar elementos permanentes sobre el vídeo.
 - [ ] Ajustar tamaño, color, negrita, sombra, fondo, contorno y tipografía.
 - [ ] Ajustar la posición vertical del subtítulo.
 - [ ] Ajustar retraso/sincronización del subtítulo.
@@ -481,7 +482,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 | Fecha | Versión/commit | Trabajo | Estado |
 |---|---|---|---|
-| 11-12-2026 | 0.4.2 | Corrección del import `com.ank.player.R` que hizo fallar la compilación de 0.4.1; áreas táctiles rápidas predeterminadas aumentadas a 48 dp; versionCode 17 | [~] Cambios integrados; CI pendiente |
+| 11-12-2026 | 0.4.2 | Corrección del import `com.ank.player.R`; hitboxes rápidos de 48 dp; aviso de subtítulo temporal (2,5 s) para evitar overlays permanentes; versionCode 17 | [~] Cambios integrados; CI pendiente |
 | 11-12-2026 | 0.4.1 | Iconos vectoriales propios, sliders sincronizados con gestos, selector explícito de velocidad y retirada de acciones ficticias/controles sin cola real | [x] Código integrado; CI fallido por import faltante, corregido en 0.4.2 |
 | 11-12-2026 | Proyecto | Estudio comparativo de MX Player, VLC, mpv-android y Just+; creación de MASTER_PLAN.md y AGENTS.md; regla obligatoria de lectura antes de cambiar el repositorio | [x] Guardado en main |
 | 11-12-2026 | 0.4.0 | Primera interfaz propia Compose, controles centrales, barra de progreso, menú, sliders de brillo/volumen y autoocultación | [~] Implementada; falta validar/pulir en dispositivo |
