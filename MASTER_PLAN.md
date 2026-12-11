@@ -247,7 +247,7 @@ La siguiente lista se verificó contra el código de `main`, no solo contra desc
 - [x] Sincronizar los valores de los sliders de brillo y volumen con los gestos verticales del reproductor.
 - [~] Sincronizar además el volumen mostrado con cambios externos del sistema, como teclas físicas, y validar ambos sliders en dispositivo.
 - [x] Sustituir los glifos de los controles principales por iconos vectoriales propios (retroceso, menú, subtítulos, play/pause, seek, brillo, volumen, aspecto y ocultar controles).
-- [ ] Ajustar espaciado, hitboxes, tamaños y márgenes a móvil vertical, horizontal y tablet.
+- [~] Ajuste inicial de hitboxes: acciones rápidas con área interactiva predeterminada de 48 dp; falta calibrar espaciado, tamaños y márgenes en vertical, horizontal y tablet.
 - [x] Retirar temporalmente los accesos de favorito y bloqueo que eran marcadores sin funcionalidad; volverán cuando exista la implementación real.
 - [ ] Completar los estados de carga, buffering, error, reproducción terminada y archivo no compatible con UI propia cuidada.
 - [ ] Añadir gesto de pellizcar para zoom de imagen.
@@ -481,7 +481,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 | Fecha | Versión/commit | Trabajo | Estado |
 |---|---|---|---|
-| 11-12-2026 | 0.4.2 | Corrección del import `com.ank.player.R` que hizo fallar la compilación de 0.4.1; versiónCode 17 | [~] Corrección integrada; CI pendiente |
+| 11-12-2026 | 0.4.2 | Corrección del import `com.ank.player.R` que hizo fallar la compilación de 0.4.1; áreas táctiles rápidas predeterminadas aumentadas a 48 dp; versionCode 17 | [~] Cambios integrados; CI pendiente |
 | 11-12-2026 | 0.4.1 | Iconos vectoriales propios, sliders sincronizados con gestos, selector explícito de velocidad y retirada de acciones ficticias/controles sin cola real | [x] Código integrado; CI fallido por import faltante, corregido en 0.4.2 |
 | 11-12-2026 | Proyecto | Estudio comparativo de MX Player, VLC, mpv-android y Just+; creación de MASTER_PLAN.md y AGENTS.md; regla obligatoria de lectura antes de cambiar el repositorio | [x] Guardado en main |
 | 11-12-2026 | 0.4.0 | Primera interfaz propia Compose, controles centrales, barra de progreso, menú, sliders de brillo/volumen y autoocultación | [~] Implementada; falta validar/pulir en dispositivo |
