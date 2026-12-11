@@ -15,6 +15,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,6 +44,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     val context = LocalContext.current
     var playbackError by remember(uri) { mutableStateOf<String?>(null) }
     var subtitleStatus by remember(uri) { mutableStateOf<String?>(null) }
+    var toolsMenuExpanded by remember { mutableStateOf(false) }
 
     val activePlayer = remember(uri) {
         ExoPlayer.Builder(context).build().apply {
@@ -180,22 +183,35 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                 )
             }
 
-            OverlayAction(
-                label = "CC",
-                onClick = {
-                    showTrackDialog(
-                        context = context,
-                        player = activePlayer,
-                        trackType = C.TRACK_TYPE_TEXT,
-                        title = "Subtítulos"
+            Box {
+                OverlayAction(label = "⋮", onClick = { toolsMenuExpanded = true })
+                DropdownMenu(
+                    expanded = toolsMenuExpanded,
+                    onDismissRequest = { toolsMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Pistas de audio") },
+                        onClick = {
+                            toolsMenuExpanded = false
+                            showTrackDialog(context, activePlayer, C.TRACK_TYPE_AUDIO, "Pistas de audio")
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Subtítulos integrados") },
+                        onClick = {
+                            toolsMenuExpanded = false
+                            showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos")
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Cargar archivo de subtítulos") },
+                        onClick = {
+                            toolsMenuExpanded = false
+                            subtitlePicker.launch(arrayOf("*/*"))
+                        }
                     )
                 }
-            )
-            Spacer(Modifier.width(7.dp))
-            OverlayAction(
-                label = "CC+",
-                onClick = { subtitlePicker.launch(arrayOf("*/*")) }
-            )
+            }
         }
 
         playbackError?.let { message ->
