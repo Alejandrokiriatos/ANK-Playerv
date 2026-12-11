@@ -28,14 +28,22 @@ private const val RECENT_VIDEO_URIS = "recent_video_uris"
 private const val MAX_RECENT_VIDEOS = 12
 
 class MainActivity : ComponentActivity() {
+    private var incomingVideo by mutableStateOf<Uri?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val incomingVideo = incomingVideoUri(intent)
+        incomingVideo = incomingVideoUri(intent)
         setContent {
             ANKPlayerTheme {
                 ANKPlayerApp(initialVideo = incomingVideo)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        incomingVideo = incomingVideoUri(intent)
     }
 }
 
