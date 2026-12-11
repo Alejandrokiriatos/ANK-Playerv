@@ -183,7 +183,7 @@ No se deben añadir paneles, efectos ni elementos solo por decorar. La prioridad
 
 ---
 
-## 4. Estado real de ANK Player — versión 0.4.2
+## 4. Estado real de ANK Player — versión 0.4.3
 
 La siguiente lista se verificó contra el código de `main`, no solo contra descripciones antiguas.
 
@@ -469,12 +469,15 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 **Versión de código revisada:** 0.4.3  
 **versionCode:** 18  
-**Build debug:** pendiente de verificación CI para esta versión.
+**Build debug:** CI aprobado en Build 138; APK descargado, ZIP íntegro y archivo APK verificado (15,497,596 bytes).
 
+- [Build 138 / versión 0.4.3 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48790832077)
+- [Build 137 / versión 0.4.2 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48789867751)
 - [Build 106 / versión 0.4.0 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48757436080)
 - La versión 0.4.1 añadió iconos vectoriales, sincronización de sliders y selector explícito de velocidad. Su CI falló porque `PlayerScreen.kt` no importaba `com.ank.player.R`; el import se corrigió en 0.4.2.
 - La versión 0.4.2 contiene la corrección del import `R` y los ajustes iniciales de áreas táctiles y aviso de subtítulo.
-- La versión 0.4.3 sincroniza el volumen con cambios externos del sistema y añade estados visuales propios de buffering, error y reproducción terminada; requiere validación CI.
+- La versión 0.4.3 sincroniza el volumen con cambios externos del sistema y añade estados visuales propios de buffering, error y reproducción terminada. Build 138: pruebas JVM, `assembleDebug` y publicación de artefacto completados con éxito.
+- APK debug extraído y verificado: 15,497,596 bytes; SHA-256 `1844b3b493925aab5951e9323faccfcd7e92d4c0b7cda8dffb330dfaa5993a5e`. La firma release permanente sigue pendiente.
 - [Repositorio ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)
 
 **No consta prueba física documentada.** Por tanto, no se considera verificada en un teléfono real la apariencia de 0.4.1, la interacción de los controles, rotación, gestos, permisos o funcionamiento prolongado del servicio.
@@ -485,8 +488,8 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 | Fecha | Versión/commit | Trabajo | Estado |
 |---|---|---|---|
-| 11-12-2026 | 0.4.3 | Sincronización del slider con volumen externo; estados propios de buffering, error recuperable y vídeo terminado; versionCode 18 | [~] Código integrado; CI pendiente |
-| 11-12-2026 | 0.4.2 | Corrección del import `com.ank.player.R`; hitboxes rápidos de 48 dp; aviso de subtítulo temporal (2,5 s) para evitar overlays permanentes; versionCode 17 | [~] Cambios integrados; CI pendiente |
+| 11-12-2026 | 0.4.3 | Sincronización del slider con volumen externo; estados propios de buffering, error recuperable y vídeo terminado; versionCode 18 | [x] Pruebas JVM, assembleDebug y artefacto APK verificados en Build 138 |
+| 11-12-2026 | 0.4.2 | Corrección del import `com.ank.player.R`; hitboxes rápidos de 48 dp; aviso de subtítulo temporal (2,5 s) para evitar overlays permanentes; versionCode 17 | [x] CI Build 137 aprobado |
 | 11-12-2026 | 0.4.1 | Iconos vectoriales propios, sliders sincronizados con gestos, selector explícito de velocidad y retirada de acciones ficticias/controles sin cola real | [x] Código integrado; CI fallido por import faltante, corregido en 0.4.2 |
 | 11-12-2026 | Proyecto | Estudio comparativo de MX Player, VLC, mpv-android y Just+; creación de MASTER_PLAN.md y AGENTS.md; regla obligatoria de lectura antes de cambiar el repositorio | [x] Guardado en main |
 | 11-12-2026 | 0.4.0 | Primera interfaz propia Compose, controles centrales, barra de progreso, menú, sliders de brillo/volumen y autoocultación | [~] Implementada; falta validar/pulir en dispositivo |
