@@ -22,11 +22,15 @@ object VideoLibraryRepository {
         val resolver = context.contentResolver
         val result = LinkedHashMap<String, LibraryVideo>()
 
-        val collections = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            MediaStore.getExternalVolumeNames(context).map { volumeName ->
-                MediaStore.Video.Media.getContentUri(volumeName)
+        val collections = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                MediaStore.getExternalVolumeNames(context).map { volumeName ->
+                    MediaStore.Video.Media.getContentUri(volumeName)
+                }.ifEmpty { listOf(MediaStore.Video.Media.EXTERNAL_CONTENT_URI) }
+            } else {
+                listOf(MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
             }
-        } else {
+        }.getOrElse {
             listOf(MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
         }
 
@@ -43,8 +47,10 @@ object VideoLibraryRepository {
             }
         }.toTypedArray()
 
+        var firstQueryError: Exception? = null
         for (collection in collections) {
-            resolver.query(
+            try {
+                resolver.query(
                 collection,
                 projection,
                 "${MediaStore.Video.Media.SIZE} > 0",
@@ -90,9 +96,15 @@ object VideoLibraryRepository {
                     )
                     result[uri.toString()] = item
                 }
+                }
+            } catch (exception: Exception) {
+                if (firstQueryError == null) firstQueryError = exception
             }
         }
 
+        if (result.isEmpty()) {
+            firstQueryError?.let { throw it }
+        }
         result.values.sortedByDescending { it.dateAddedSeconds }
     }
 }
