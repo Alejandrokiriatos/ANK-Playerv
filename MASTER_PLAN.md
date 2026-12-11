@@ -469,8 +469,9 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 **Versión de código revisada:** 0.4.6  
 **versionCode:** 21  
-**Build debug:** pendiente de verificación CI para esta versión.
+**Build debug:** CI aprobado en Build 144; pruebas JVM, `assembleDebug` y publicación del artefacto completados; APK extraído y verificado (15,497,590 bytes).
 
+- [Build 144 / versión 0.4.6 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48792476439)
 - [Build 142 / versión 0.4.5 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48791938569)
 - [Build 140 / versión 0.4.4 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48791518633)
 - [Build 138 / versión 0.4.3 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48790832077)
@@ -484,7 +485,8 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 - APK debug 0.4.4 verificado: 15,497,588 bytes; SHA-256 `8d042e703a27a2990c69c704f4d0628232926a45a98bbff7902f5bb60628339c`. La caché puede regenerarse si Android borra el directorio temporal de la aplicación.
 - La versión 0.4.5 muestra fotogramas reales como portadas de carpetas y comparte la caché de miniaturas con las filas de vídeo. Build 142: pruebas JVM, `assembleDebug` y publicación del artefacto completados con éxito.
 - APK debug 0.4.5 verificado: 15,497,606 bytes; SHA-256 `4c4caf46ac98c2e5e461a9df9e27e44b837fbb25ad6b9075c39809c575ec3c0d`. La apariencia y desplazamiento de las tarjetas aún requieren prueba en el teléfono.
-- La versión 0.4.6 añade observación de MediaStore y resincronización automática agrupada para mantener la biblioteca al día; CI pendiente.
+- La versión 0.4.6 añade observación de MediaStore y resincronización automática agrupada para mantener la biblioteca al día. Build 144: pruebas JVM, `assembleDebug` y publicación del artefacto completados con éxito.
+- APK debug 0.4.6 verificado: 15,497,590 bytes; SHA-256 `684ee247be8e7dafeb99b1ff66ce1c62739fd763ccfb1012130534bd73c99c39`. Falta validar en el teléfono que los cambios de carpetas/ficheros disparen una actualización sin reescaneos repetitivos.
 - [Repositorio ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)
 
 **No consta prueba física documentada.** Por tanto, no se considera verificada en un teléfono real la apariencia de 0.4.1, la interacción de los controles, rotación, gestos, permisos o funcionamiento prolongado del servicio.
@@ -495,7 +497,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 | Fecha | Versión/commit | Trabajo | Estado |
 |---|---|---|---|
-| 11-12-2026 | 0.4.6 | Observador MediaStore con resincronización automática agrupada; versionCode 21 | [~] Código integrado; CI pendiente |
+| 11-12-2026 | 0.4.6 | Observador MediaStore con resincronización automática agrupada; versionCode 21 | [x] Build 144: pruebas JVM, assembleDebug y APK verificados; validación física pendiente |
 | 11-12-2026 | 0.4.5 | Portadas con fotogramas reales en las tarjetas de carpeta; versionCode 20 | [x] Build 142: pruebas JVM, assembleDebug y APK verificados |
 | 11-12-2026 | 0.4.4 | Caché interna persistente de miniaturas con tope de 32 MiB y expulsión LRU; versionCode 19 | [x] Build 140: pruebas JVM, assembleDebug y APK verificados |
 | 11-12-2026 | 0.4.3 | Sincronización del slider con volumen externo; estados propios de buffering, error recuperable y vídeo terminado; versionCode 18 | [x] Pruebas JVM, assembleDebug y artefacto APK verificados en Build 138 |
