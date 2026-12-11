@@ -12,8 +12,8 @@ android {
         applicationId = "com.ank.player"
         minSdk = 23
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.4.3"
+        versionCode = 19
+        versionName = "0.4.4"
     }
 
     buildTypes {

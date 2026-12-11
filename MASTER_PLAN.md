@@ -7,7 +7,7 @@
 **Última revisión completa:** 11 de diciembre de 2026  
 **Repositorio:** [Alejandrokiriatos/ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)  
 **Rama principal:** `main`  
-**Versión de referencia revisada:** 0.4.3 (`versionCode 18`)  
+**Versión de referencia revisada:** 0.4.4 (`versionCode 19`)  
 **Estado general:** base funcional implementada; faltan pruebas físicas, pulido de interfaz y varias funciones avanzadas.
 
 ---
@@ -183,7 +183,7 @@ No se deben añadir paneles, efectos ni elementos solo por decorar. La prioridad
 
 ---
 
-## 4. Estado real de ANK Player — versión 0.4.3
+## 4. Estado real de ANK Player — versión 0.4.4
 
 La siguiente lista se verificó contra el código de `main`, no solo contra descripciones antiguas.
 
@@ -217,7 +217,7 @@ La siguiente lista se verificó contra el código de `main`, no solo contra desc
 - [x] Manejo de cancelación de consultas MediaStore.
 - [x] Miniaturas con MediaStore y extracción de fotograma como alternativa.
 - [x] Caché de miniaturas en memoria con límite LRU.
-- [ ] Miniaturas persistentes en disco para evitar extraer otra vez al cerrar y abrir la aplicación.
+- [x] Miniaturas persistentes en caché interna de disco (`cacheDir`) con límite LRU de 32 MiB; pueden regenerarse si Android limpia la caché.
 - [ ] Miniaturas/portadas reales en las tarjetas de carpetas.
 - [ ] Paginación o carga incremental para bibliotecas grandes.
 - [ ] Actualización automática al detectar vídeos nuevos, eliminados o movidos, sin depender solo del botón de reescaneo.
@@ -405,7 +405,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 ### Fase 2 — Consolidar biblioteca
 
-- [ ] Persistencia de miniaturas en disco.
+- [x] Caché persistente de miniaturas en disco, con tope de 32 MiB y expulsión de las más antiguas.
 - [ ] Tarjetas/portadas de carpetas más útiles.
 - [ ] Escaneo incremental y observación de cambios MediaStore.
 - [ ] Paginación y medición en biblioteca grande.
@@ -467,17 +467,18 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 ## 6. Versión actual y evidencia
 
-**Versión de código revisada:** 0.4.3  
-**versionCode:** 18  
-**Build debug:** CI aprobado en Build 138; APK descargado, ZIP íntegro y archivo APK verificado (15,497,596 bytes).
+**Versión de código revisada:** 0.4.4  
+**versionCode:** 19  
+**Build debug:** pendiente de verificación CI para esta versión.
 
 - [Build 138 / versión 0.4.3 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48790832077)
 - [Build 137 / versión 0.4.2 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48789867751)
 - [Build 106 / versión 0.4.0 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48757436080)
 - La versión 0.4.1 añadió iconos vectoriales, sincronización de sliders y selector explícito de velocidad. Su CI falló porque `PlayerScreen.kt` no importaba `com.ank.player.R`; el import se corrigió en 0.4.2.
 - La versión 0.4.2 contiene la corrección del import `R` y los ajustes iniciales de áreas táctiles y aviso de subtítulo.
-- La versión 0.4.3 sincroniza el volumen con cambios externos del sistema y añade estados visuales propios de buffering, error y reproducción terminada. Build 138: pruebas JVM, `assembleDebug` y publicación de artefacto completados con éxito.
-- APK debug extraído y verificado: 15,497,596 bytes; SHA-256 `1844b3b493925aab5951e9323faccfcd7e92d4c0b7cda8dffb330dfaa5993a5e`. La firma release permanente sigue pendiente.
+- La versión 0.4.3 sincronizó el volumen con cambios externos del sistema y añadió estados visuales propios de buffering, error y reproducción terminada. Build 138: pruebas JVM, `assembleDebug` y publicación de artefacto completados con éxito.
+- APK debug 0.4.3 verificado: 15,497,596 bytes; SHA-256 `1844b3b493925aab5951e9323faccfcd7e92d4c0b7cda8dffb330dfaa5993a5e`. La firma release permanente sigue pendiente.
+- La versión 0.4.4 incorpora caché persistente de miniaturas en `cacheDir` con límite de 32 MiB y expulsión LRU; CI pendiente.
 - [Repositorio ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)
 
 **No consta prueba física documentada.** Por tanto, no se considera verificada en un teléfono real la apariencia de 0.4.1, la interacción de los controles, rotación, gestos, permisos o funcionamiento prolongado del servicio.
@@ -488,6 +489,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 | Fecha | Versión/commit | Trabajo | Estado |
 |---|---|---|---|
+| 11-12-2026 | 0.4.4 | Caché interna persistente de miniaturas con tope de 32 MiB y expulsión LRU; versionCode 19 | [~] Código integrado; CI pendiente |
 | 11-12-2026 | 0.4.3 | Sincronización del slider con volumen externo; estados propios de buffering, error recuperable y vídeo terminado; versionCode 18 | [x] Pruebas JVM, assembleDebug y artefacto APK verificados en Build 138 |
 | 11-12-2026 | 0.4.2 | Corrección del import `com.ank.player.R`; hitboxes rápidos de 48 dp; aviso de subtítulo temporal (2,5 s) para evitar overlays permanentes; versionCode 17 | [x] CI Build 137 aprobado |
 | 11-12-2026 | 0.4.1 | Iconos vectoriales propios, sliders sincronizados con gestos, selector explícito de velocidad y retirada de acciones ficticias/controles sin cola real | [x] Código integrado; CI fallido por import faltante, corregido en 0.4.2 |

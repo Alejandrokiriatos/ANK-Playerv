@@ -797,9 +797,16 @@ private fun VideoThumbnail(video: LibraryVideo) {
     val thumbnailKey = "${video.uri}|${video.sizeBytes}|${video.dateAddedSeconds}"
     val thumbnail by produceState<Bitmap?>(initialValue = null, key1 = thumbnailKey) {
         value = withContext(Dispatchers.IO) {
-            ThumbnailMemoryCache.get(thumbnailKey) ?: loadVideoThumbnail(context, video.uri).also { bitmap ->
-                if (bitmap != null) ThumbnailMemoryCache.put(thumbnailKey, bitmap)
-            }
+            ThumbnailMemoryCache.get(thumbnailKey)
+                ?: ThumbnailDiskCache.get(context, thumbnailKey)?.also {
+                    ThumbnailMemoryCache.put(thumbnailKey, it)
+                }
+                ?: loadVideoThumbnail(context, video.uri).also { bitmap ->
+                    if (bitmap != null) {
+                        ThumbnailMemoryCache.put(thumbnailKey, bitmap)
+                        ThumbnailDiskCache.put(context, thumbnailKey, bitmap)
+                    }
+                }
         }
     }
 
