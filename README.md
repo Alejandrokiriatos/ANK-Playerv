@@ -5,7 +5,7 @@ ANK Player is an Android-first video player built with Kotlin, Jetpack Compose a
 ## Project identity
 - App name: ANK Player
 - Android application ID: com.ank.player
-- Development version: 0.2.1
+- Development version: 0.2.3
 - Minimum Android version: Android 6.0 (API 23)
 
 ## Implemented foundation
@@ -18,9 +18,9 @@ ANK Player is an Android-first video player built with Kotlin, Jetpack Compose a
 - External subtitle files: SRT, WebVTT, SSA and TTML.
 - Persistent local list of the 12 most recently opened videos.
 - Device video library built from MediaStore, grouped by original relative folder path.
-- Library supports video/folder views, search, rescanning, video thumbnails and opening a video directly.
+- Library opens on the folder view by default, with folder-first navigation, search, rescanning, video thumbnails and clear empty-search states.
 - Android 14+ partial video permission supports reselecting the authorized set from inside the library.
-- GitHub Actions builds a debug APK and publishes it as a workflow artifact.
+- First-launch welcome dialog appears once and can be dismissed.\n- Audio and subtitle tools are grouped in a labeled floating menu beside the playback controls.\n- GitHub Actions builds a debug APK and publishes it as a workflow artifact.
 
 ## Storage access
 The library requests the platform's video media permission at runtime. On Android 13 and later this uses READ_MEDIA_VIDEO; Android 14 and later also handles selected-video access. On Android 12 and earlier it uses READ_EXTERNAL_STORAGE.
@@ -46,4 +46,4 @@ The first engine is Media3. Actual file compatibility depends on the Android dev
 The application ID must remain com.ank.player. A private release keystore must be created and backed up before the first signed release. Never commit the keystore or its passwords to this repository. Every future release must use the same signing key to update an installed copy without uninstalling it.
 
 ## Development status
-The 0.2.1 library and immersive-player code is now in the repository. It still requires a successful CI build and functional testing on a physical Android phone, especially with public Telegram/WhatsApp folders, selected-video permission, rotation and fullscreen controls.
+The 0.2.3 folder-first library and updated playback tools are in the repository. Each build still requires CI verification and functional testing on a physical Android phone, especially with public Telegram/WhatsApp folders, selected-video permission, rotation and fullscreen controls.
