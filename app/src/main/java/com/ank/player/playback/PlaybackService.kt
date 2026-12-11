@@ -24,7 +24,9 @@ class PlaybackService : MediaSessionService() {
     private val progressSaver = object : Runnable {
         override fun run() {
             savePlaybackProgress()
-            progressHandler.postDelayed(this, PROGRESS_SAVE_INTERVAL_MS)
+            if (player.isPlaying) {
+                progressHandler.postDelayed(this, PROGRESS_SAVE_INTERVAL_MS)
+            }
         }
     }
 
@@ -38,14 +40,22 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player).build()
 
         player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                progressHandler.removeCallbacks(progressSaver)
+                if (isPlaying) {
+                    progressHandler.postDelayed(progressSaver, PROGRESS_SAVE_INTERVAL_MS)
+                } else {
+                    savePlaybackProgress()
+                }
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
+                    progressHandler.removeCallbacks(progressSaver)
                     removeSavedPosition()
                 }
             }
         })
-
-        progressHandler.postDelayed(progressSaver, PROGRESS_SAVE_INTERVAL_MS)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession {
@@ -78,14 +88,20 @@ class PlaybackService : MediaSessionService() {
         val key = positionKey(mediaUri.toString())
         val position = player.currentPosition.coerceAtLeast(0L)
         val duration = player.duration
-        val nearlyFinished = duration > 0L &&
-            duration != C.TIME_UNSET &&
-            duration - position <= FINISH_CLEAR_THRESHOLD_MS
-
         val preferences = getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
-        if (player.playbackState == Player.STATE_ENDED || nearlyFinished) {
+        if (PlaybackProgressPolicy.shouldClearSavedPosition(
+                position,
+                duration,
+                player.playbackState == Player.STATE_ENDED
+            )
+        ) {
             preferences.edit().remove(key).apply()
-        } else if (position > 0L) {
+        } else if (PlaybackProgressPolicy.shouldStorePosition(
+                position,
+                duration,
+                player.playbackState == Player.STATE_ENDED
+            )
+        ) {
             preferences.edit().putLong(key, position).apply()
         }
     }
@@ -103,6 +119,5 @@ class PlaybackService : MediaSessionService() {
     private companion object {
         const val PLAYBACK_PREFERENCES = "ank_player_playback"
         const val PROGRESS_SAVE_INTERVAL_MS = 5_000L
-        const val FINISH_CLEAR_THRESHOLD_MS = 30_000L
     }
 }
