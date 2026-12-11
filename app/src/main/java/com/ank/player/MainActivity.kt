@@ -44,7 +44,7 @@ private fun ANKPlayerApp(initialVideo: Uri?) {
     val context = LocalContext.current
     val activity = context as? Activity
     var selectedVideo by remember { mutableStateOf<Uri?>(null) }
-    var showLibrary by remember { mutableStateOf(false) }
+    var showLibrary by remember { mutableStateOf(initialVideo == null) }
     var returnToLibrary by remember { mutableStateOf(false) }
     var recentVideos by remember {
         mutableStateOf(loadRecentVideos(context))
