@@ -80,6 +80,7 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     var playbackError by remember(uri) { mutableStateOf<String?>(null) }
     var subtitleStatus by remember(uri) { mutableStateOf<String?>(null) }
     var toolsMenuExpanded by remember { mutableStateOf(false) }
+    var showSpeedDialog by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     var playbackPosition by remember { mutableLongStateOf(0L) }
     var playbackDuration by remember { mutableLongStateOf(0L) }
@@ -299,12 +300,13 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     Box {
                         PremiumPlayerAction(R.drawable.ic_player_more, "Más opciones", { toolsMenuExpanded = true })
                         DropdownMenu(expanded = toolsMenuExpanded, onDismissRequest = { toolsMenuExpanded = false }, modifier = Modifier.background(Color(0xFF151B24))) {
-                            DropdownMenuItem(text = { Text("Velocidad: ${activePlayer.playbackParameters.speed}x", color = Color.White) }, onClick = {
-                                val options = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
-                                val current = activePlayer.playbackParameters.speed
-                                val next = options[(options.indexOf(current).coerceAtLeast(0) + 1) % options.size]
-                                activePlayer.setPlaybackSpeed(next); toolsMenuExpanded = false
-                            })
+                            DropdownMenuItem(
+                                text = { Text("Velocidad: ${activePlayer.playbackParameters.speed}x", color = Color.White) },
+                                onClick = {
+                                    showSpeedDialog = true
+                                    toolsMenuExpanded = false
+                                }
+                            )
                             DropdownMenuItem(text = { Text("Pista de audio", color = Color.White) }, onClick = { toolsMenuExpanded = false; showTrackDialog(context, activePlayer, C.TRACK_TYPE_AUDIO, "Pistas de audio") })
                             DropdownMenuItem(text = { Text("Subtítulos integrados", color = Color.White) }, onClick = { toolsMenuExpanded = false; showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos integrados") })
                             DropdownMenuItem(text = { Text("Cargar subtítulos externos", color = Color.White) }, onClick = { toolsMenuExpanded = false; subtitlePicker.launch(arrayOf("*/*")) })
@@ -411,6 +413,41 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
             }
         )
     }
+    if (showSpeedDialog) {
+        val speedOptions = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+        AlertDialog(
+            onDismissRequest = { showSpeedDialog = false },
+            containerColor = Color(0xFF151B24),
+            title = { Text("Velocidad de reproducción", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    speedOptions.forEach { speed ->
+                        TextButton(
+                            onClick = {
+                                activePlayer.setPlaybackSpeed(speed)
+                                showSpeedDialog = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    if (speed == 1f) "Normal · 1.0x" else "${speed}x",
+                                    color = if (activePlayer.playbackParameters.speed == speed) Color(0xFF12B8F2) else Color.White,
+                                    fontWeight = if (activePlayer.playbackParameters.speed == speed) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSpeedDialog = false }) {
+                    Text("CERRAR", color = Color(0xFF12B8F2), fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
 }
 
 private fun playbackProgressKey(uri: Uri): String = "position_$uri"
@@ -520,7 +557,6 @@ private class AnkGesturePlayerView(
 ) : PlayerView(context) {
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var volumeRemainder = 0f
-    private var gestureBrightness: Float? = null
 
     private val gestureDetector = GestureDetector(
         context,
@@ -541,20 +577,18 @@ private class AnkGesturePlayerView(
                 if (start.x < width * 0.5f) {
                     val activity = context.findActivity() ?: return false
                     val attributes = activity.window.attributes
-                    val currentBrightness = gestureBrightness
-                        ?: if (attributes.screenBrightness >= 0f) {
-                            attributes.screenBrightness
-                        } else {
-                            runCatching {
-                                Settings.System.getInt(
-                                    context.contentResolver,
-                                    Settings.System.SCREEN_BRIGHTNESS
-                                ) / 255f
-                            }.getOrDefault(0.5f)
-                        }
+                    val currentBrightness = if (attributes.screenBrightness >= 0f) {
+                        attributes.screenBrightness
+                    } else {
+                        runCatching {
+                            Settings.System.getInt(
+                                context.contentResolver,
+                                Settings.System.SCREEN_BRIGHTNESS
+                            ) / 255f
+                        }.getOrDefault(0.5f)
+                    }
                     val nextBrightness = (currentBrightness + distanceY / height * 1.5f)
                         .coerceIn(0.05f, 1f)
-                    gestureBrightness = nextBrightness
                     attributes.screenBrightness = nextBrightness
                     activity.window.attributes = attributes
                     onBrightnessChanged(nextBrightness)
