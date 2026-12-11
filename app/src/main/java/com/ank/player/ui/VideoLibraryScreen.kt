@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -64,7 +66,13 @@ fun VideoLibraryScreen(
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
-    var folderMode by remember { mutableStateOf(false) }
+    var folderMode by remember { mutableStateOf(true) }
+    val welcomePreferences = remember(context) {
+        context.getSharedPreferences("ank_player_onboarding", Context.MODE_PRIVATE)
+    }
+    var showWelcome by remember {
+        mutableStateOf(!welcomePreferences.getBoolean("welcome_seen", false))
+    }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
     var searchText by remember { mutableStateOf("") }
 
@@ -118,6 +126,34 @@ fun VideoLibraryScreen(
 
     val visibleFolders = remember(folders, searchText) {
         folders.filter { it.path.contains(searchText, ignoreCase = true) }
+    }
+
+    if (showWelcome) {
+        AlertDialog(
+            onDismissRequest = {
+                welcomePreferences.edit().putBoolean("welcome_seen", true).apply()
+                showWelcome = false
+            },
+            containerColor = Color(0xFF172338),
+            title = {
+                Text("Bienvenido a ANK Player", color = Color.White, fontWeight = FontWeight.ExtraBold)
+            },
+            text = {
+                Text(
+                    "Tu reproductor de vídeo local. Explora tus carpetas, busca tus vídeos, reproduce a pantalla completa, cambia pistas de audio y usa subtítulos integrados o externos.\\n\\nLa compatibilidad depende de los códecs del teléfono.",
+                    color = Color(0xFFD0D9E8),
+                    lineHeight = 20.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    welcomePreferences.edit().putBoolean("welcome_seen", true).apply()
+                    showWelcome = false
+                }) {
+                    Text("EMPEZAR", color = LibraryAccent, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 
     Column(
