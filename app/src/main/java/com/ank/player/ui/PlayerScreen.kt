@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.database.Cursor
 import android.media.AudioManager
 import android.net.Uri
+import android.provider.Settings
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
@@ -55,6 +56,23 @@ import androidx.media3.ui.PlayerView
 @Composable
 fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     val context = LocalContext.current
+    val hostActivity = remember(context) { context.findActivity() }
+    val originalWindowBrightness = remember(hostActivity) {
+        hostActivity?.window?.attributes?.screenBrightness ?: -1f
+    }
+
+    DisposableEffect(hostActivity) {
+        onDispose {
+            hostActivity?.let { activity ->
+                runCatching {
+                    val restoredAttributes = activity.window.attributes
+                    restoredAttributes.screenBrightness = originalWindowBrightness
+                    activity.window.attributes = restoredAttributes
+                }
+            }
+        }
+    }
+
     var playbackError by remember(uri) { mutableStateOf<String?>(null) }
     var subtitleStatus by remember(uri) { mutableStateOf<String?>(null) }
     var toolsMenuExpanded by remember { mutableStateOf(false) }
@@ -534,6 +552,7 @@ private class AnkGesturePlayerView(
 ) : PlayerView(context) {
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var volumeRemainder = 0f
+    private var gestureBrightness: Float? = null
 
     private val gestureDetector = GestureDetector(
         context,
@@ -554,13 +573,20 @@ private class AnkGesturePlayerView(
                 if (start.x < width * 0.5f) {
                     val activity = context.findActivity() ?: return false
                     val attributes = activity.window.attributes
-                    val currentBrightness = if (attributes.screenBrightness < 0f) {
-                        0.5f
-                    } else {
-                        attributes.screenBrightness
-                    }
+                    val currentBrightness = gestureBrightness
+                        ?: if (attributes.screenBrightness >= 0f) {
+                            attributes.screenBrightness
+                        } else {
+                            runCatching {
+                                Settings.System.getInt(
+                                    context.contentResolver,
+                                    Settings.System.SCREEN_BRIGHTNESS
+                                ) / 255f
+                            }.getOrDefault(0.5f)
+                        }
                     val nextBrightness = (currentBrightness + distanceY / height * 1.5f)
                         .coerceIn(0.05f, 1f)
+                    gestureBrightness = nextBrightness
                     attributes.screenBrightness = nextBrightness
                     activity.window.attributes = attributes
                     onGestureFeedback("Brillo  ${(nextBrightness * 100).roundToInt()}%")
