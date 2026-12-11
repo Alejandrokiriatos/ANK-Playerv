@@ -81,6 +81,13 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
     var controlsVisible by remember { mutableStateOf(true) }
     var playbackPosition by remember { mutableLongStateOf(0L) }
     var playbackDuration by remember { mutableLongStateOf(0L) }
+    val audioManager = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val maxMusicVolume = remember(audioManager) { audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+    var volumeFraction by remember(audioManager) { mutableFloatStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxMusicVolume) }
+    var brightnessFraction by remember(hostActivity) {
+        mutableFloatStateOf((hostActivity?.window?.attributes?.screenBrightness?.takeIf { it >= 0f }
+            ?: runCatching { Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS) / 255f }.getOrDefault(0.5f)).coerceIn(0.05f, 1f))
+    }
     var aspectMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var gestureFeedback by remember { mutableStateOf<String?>(null) }
     val playbackPreferences = remember(context) {
@@ -298,14 +305,14 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                         }
                     }
                 }
-                Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                    PremiumPlayerAction("|◀", { activePlayer.seekToPrevious() }, Modifier.size(48.dp))
-                    PremiumPlayerAction("↶10", { activePlayer.seekTo((activePlayer.currentPosition - 10_000L).coerceAtLeast(0L)) }, Modifier.size(52.dp))
-                    Surface(color = Color(0xB52A303A), shape = RoundedCornerShape(50), modifier = Modifier.size(76.dp).clickable { if (activePlayer.isPlaying) activePlayer.pause() else activePlayer.play() }) {
+                Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PremiumPlayerAction("|◀", { activePlayer.seekToPrevious() }, Modifier.size(36.dp))
+                    PremiumPlayerAction("↶10", { activePlayer.seekTo((activePlayer.currentPosition - 10_000L).coerceAtLeast(0L)) }, Modifier.size(44.dp))
+                    Surface(color = Color(0xB52A303A), shape = RoundedCornerShape(50), modifier = Modifier.size(64.dp).clickable { if (activePlayer.isPlaying) activePlayer.pause() else activePlayer.play() }) {
                         Box(contentAlignment = Alignment.Center) { Text(if (activePlayer.isPlaying) "Ⅱ" else "▶", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold) }
                     }
                     PremiumPlayerAction("10↷", { val end = if (playbackDuration > 0L) playbackDuration else Long.MAX_VALUE; activePlayer.seekTo((activePlayer.currentPosition + 10_000L).coerceAtMost(end)) }, Modifier.size(52.dp))
-                    PremiumPlayerAction("▶|", { activePlayer.seekToNext() }, Modifier.size(48.dp))
+                    PremiumPlayerAction("▶|", { activePlayer.seekToNext() }, Modifier.size(36.dp))
                 }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 22.dp, vertical = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -317,11 +324,35 @@ fun PlayerScreen(uri: Uri, onBack: () -> Unit) {
                     }
                     Slider(value = if (playbackDuration > 0L) playbackPosition.coerceIn(0L, playbackDuration).toFloat() / playbackDuration.toFloat() else 0f, onValueChange = { fraction -> if (playbackDuration > 0L) playbackPosition = (playbackDuration * fraction).toLong() }, onValueChangeFinished = { if (playbackDuration > 0L) activePlayer.seekTo(playbackPosition.coerceIn(0L, playbackDuration)) }, enabled = playbackDuration > 0L, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFF12B8F2), inactiveTrackColor = Color(0xFF515966)))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            PremiumPlayerAction("▣", { gestureFeedback = "Bloqueo de controles: próximamente" })
-                            PremiumPlayerAction("☼", { gestureFeedback = "Desliza a la izquierda para ajustar el brillo" })
-                            PremiumPlayerAction("◖))", { gestureFeedback = "Desliza a la derecha para ajustar el volumen" })
-                        }
+                        Text("☼", color = Color.White, fontSize = 20.sp)
+                        Slider(
+                            value = brightnessFraction,
+                            onValueChange = { value ->
+                                brightnessFraction = value
+                                hostActivity?.let { activity ->
+                                    val attrs = activity.window.attributes
+                                    attrs.screenBrightness = value.coerceIn(0.05f, 1f)
+                                    activity.window.attributes = attrs
+                                }
+                            },
+                            modifier = Modifier.weight(1f).padding(horizontal = 5.dp),
+                            colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFF12B8F2), inactiveTrackColor = Color(0xFF515966))
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("◖))", color = Color.White, fontSize = 16.sp)
+                        Slider(
+                            value = volumeFraction,
+                            onValueChange = { value ->
+                                volumeFraction = value
+                                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, (value * maxMusicVolume).roundToInt().coerceIn(0, maxMusicVolume), 0)
+                            },
+                            modifier = Modifier.weight(1f).padding(start = 5.dp),
+                            colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFF12B8F2), inactiveTrackColor = Color(0xFF515966))
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        PremiumPlayerAction("▣", { gestureFeedback = "Bloqueo de controles: próximamente" })
                         Spacer(Modifier.weight(1f))
                         PremiumPlayerAction("▱", { aspectMode = if (aspectMode == AspectRatioFrameLayout.RESIZE_MODE_FIT) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT })
                         PremiumPlayerAction("CC", { showTrackDialog(context, activePlayer, C.TRACK_TYPE_TEXT, "Subtítulos") })
