@@ -5,7 +5,11 @@ import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.content.Context
 import android.content.pm.PackageManager
+import android.database.ContentObserver
+import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Size
 import android.util.LruCache
 import androidx.activity.compose.BackHandler
@@ -45,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ank.player.library.LibraryVideo
 import com.ank.player.library.VideoLibraryRepository
+import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -52,6 +57,7 @@ private val LibraryBackground = Color(0xFF080B13)
 private val LibraryCard = Color(0xFF131D2B)
 private val LibraryMuted = Color(0xFF98A8BD)
 private val LibraryAccent = Color(0xFF42D9FF)
+private const val MEDIA_STORE_CHANGE_DEBOUNCE_MS = 900L
 
 private data class VideoAccess(
     val allowed: Boolean,
@@ -118,6 +124,58 @@ fun VideoLibraryScreen(
             }
         } else {
             videos = emptyList()
+        }
+    }
+
+    DisposableEffect(context, access.allowed) {
+        if (access.allowed) {
+            val resolver = context.contentResolver
+            val handler = Handler(Looper.getMainLooper())
+            val refreshRunnable = Runnable { refreshKey++ }
+            val observer = object : ContentObserver(handler) {
+                override fun onChange(selfChange: Boolean, uri: Uri?) {
+                    handler.removeCallbacks(refreshRunnable)
+                    handler.postDelayed(refreshRunnable, MEDIA_STORE_CHANGE_DEBOUNCE_MS)
+                }
+            }
+
+            val observedCollections = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    MediaStore.getExternalVolumeNames(context).map { volumeName ->
+                        MediaStore.Video.Media.getContentUri(volumeName)
+                    }.ifEmpty { listOf(MediaStore.Video.Media.EXTERNAL_CONTENT_URI) }
+                } else {
+                    listOf(MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+                }
+            }.getOrElse {
+                listOf(MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+            }
+
+            var registered = false
+            observedCollections.forEach { collectionUri ->
+                if (runCatching {
+                        resolver.registerContentObserver(collectionUri, true, observer)
+                    }.isSuccess
+                ) {
+                    registered = true
+                }
+            }
+            if (!registered) {
+                runCatching {
+                    resolver.registerContentObserver(
+                        MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                        true,
+                        observer
+                    )
+                }
+            }
+
+            onDispose {
+                handler.removeCallbacks(refreshRunnable)
+                runCatching { resolver.unregisterContentObserver(observer) }
+            }
+        } else {
+            onDispose {}
         }
     }
 

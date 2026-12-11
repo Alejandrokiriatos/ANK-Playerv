@@ -7,7 +7,7 @@
 **Última revisión completa:** 11 de diciembre de 2026  
 **Repositorio:** [Alejandrokiriatos/ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)  
 **Rama principal:** `main`  
-**Versión de referencia revisada:** 0.4.5 (`versionCode 20`)  
+**Versión de referencia revisada:** 0.4.6 (`versionCode 21`)  
 **Estado general:** base funcional implementada; faltan pruebas físicas, pulido de interfaz y varias funciones avanzadas.
 
 ---
@@ -183,7 +183,7 @@ No se deben añadir paneles, efectos ni elementos solo por decorar. La prioridad
 
 ---
 
-## 4. Estado real de ANK Player — versión 0.4.5
+## 4. Estado real de ANK Player — versión 0.4.6
 
 La siguiente lista se verificó contra el código de `main`, no solo contra descripciones antiguas.
 
@@ -220,7 +220,7 @@ La siguiente lista se verificó contra el código de `main`, no solo contra desc
 - [x] Miniaturas persistentes en caché interna de disco (`cacheDir`) con límite LRU de 32 MiB; pueden regenerarse si Android limpia la caché.
 - [x] Portada de carpeta mediante el fotograma del vídeo más reciente; reutiliza las cachés de miniaturas compartidas con la lista de vídeos.
 - [ ] Paginación o carga incremental para bibliotecas grandes.
-- [ ] Actualización automática al detectar vídeos nuevos, eliminados o movidos, sin depender solo del botón de reescaneo.
+- [x] Actualización automática al detectar cambios de MediaStore (inserciones, borrados y movimientos), con observador por volumen y resincronización agrupada con debounce; se registra solo mientras la biblioteca está visible y hay permiso.
 - [ ] Favoritos de carpetas y vídeos.
 - [ ] Historial visual con barra de progreso por vídeo.
 - [ ] Acciones de gestión de archivos: compartir, renombrar, borrar y mover, usando las APIs/permisos compatibles con Android.
@@ -407,7 +407,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 - [x] Caché persistente de miniaturas en disco, con tope de 32 MiB y expulsión de las más antiguas.
 - [x] Portadas de carpeta con miniaturas reales de vídeos, reutilizando la caché compartida.
-- [ ] Escaneo incremental y observación de cambios MediaStore.
+- [~] Observación automática de cambios MediaStore integrada; falta validación física y el escaneo incremental por diferencias sigue pendiente.
 - [ ] Paginación y medición en biblioteca grande.
 - [ ] Favoritos y vista de historial con progreso.
 - [ ] Acciones de archivo seguras.
@@ -467,9 +467,9 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 ## 6. Versión actual y evidencia
 
-**Versión de código revisada:** 0.4.5  
-**versionCode:** 20  
-**Build debug:** CI aprobado en Build 142; pruebas JVM, `assembleDebug` y publicación de artefacto completados; APK extraído y verificado (15,497,606 bytes).
+**Versión de código revisada:** 0.4.6  
+**versionCode:** 21  
+**Build debug:** pendiente de verificación CI para esta versión.
 
 - [Build 142 / versión 0.4.5 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48791938569)
 - [Build 140 / versión 0.4.4 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48791518633)
@@ -484,6 +484,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 - APK debug 0.4.4 verificado: 15,497,588 bytes; SHA-256 `8d042e703a27a2990c69c704f4d0628232926a45a98bbff7902f5bb60628339c`. La caché puede regenerarse si Android borra el directorio temporal de la aplicación.
 - La versión 0.4.5 muestra fotogramas reales como portadas de carpetas y comparte la caché de miniaturas con las filas de vídeo. Build 142: pruebas JVM, `assembleDebug` y publicación del artefacto completados con éxito.
 - APK debug 0.4.5 verificado: 15,497,606 bytes; SHA-256 `4c4caf46ac98c2e5e461a9df9e27e44b837fbb25ad6b9075c39809c575ec3c0d`. La apariencia y desplazamiento de las tarjetas aún requieren prueba en el teléfono.
+- La versión 0.4.6 añade observación de MediaStore y resincronización automática agrupada para mantener la biblioteca al día; CI pendiente.
 - [Repositorio ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)
 
 **No consta prueba física documentada.** Por tanto, no se considera verificada en un teléfono real la apariencia de 0.4.1, la interacción de los controles, rotación, gestos, permisos o funcionamiento prolongado del servicio.
@@ -494,6 +495,7 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 | Fecha | Versión/commit | Trabajo | Estado |
 |---|---|---|---|
+| 11-12-2026 | 0.4.6 | Observador MediaStore con resincronización automática agrupada; versionCode 21 | [~] Código integrado; CI pendiente |
 | 11-12-2026 | 0.4.5 | Portadas con fotogramas reales en las tarjetas de carpeta; versionCode 20 | [x] Build 142: pruebas JVM, assembleDebug y APK verificados |
 | 11-12-2026 | 0.4.4 | Caché interna persistente de miniaturas con tope de 32 MiB y expulsión LRU; versionCode 19 | [x] Build 140: pruebas JVM, assembleDebug y APK verificados |
 | 11-12-2026 | 0.4.3 | Sincronización del slider con volumen externo; estados propios de buffering, error recuperable y vídeo terminado; versionCode 18 | [x] Pruebas JVM, assembleDebug y artefacto APK verificados en Build 138 |
