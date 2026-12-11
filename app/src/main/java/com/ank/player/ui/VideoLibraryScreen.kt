@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
@@ -52,7 +54,8 @@ private data class VideoAccess(
 
 private data class VideoFolder(
     val path: String,
-    val videos: List<LibraryVideo>
+    val videos: List<LibraryVideo>,
+    val latestAddedSeconds: Long
 )
 
 @Composable
@@ -75,6 +78,8 @@ fun VideoLibraryScreen(
     }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
     var searchText by remember { mutableStateOf("") }
+    var sortMode by remember { mutableStateOf("recent") }
+    var sortMenuExpanded by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -109,18 +114,34 @@ fun VideoLibraryScreen(
         }
     }
 
-    val folders = remember(videos) {
-        videos.groupBy { it.folder }
-            .map { (path, folderVideos) -> VideoFolder(path, folderVideos) }
-            .sortedBy { it.path.lowercase() }
+    val folders = remember(videos, sortMode) {
+        val grouped = videos.groupBy { it.folder }
+            .map { (path, folderVideos) ->
+                VideoFolder(
+                    path = path,
+                    videos = folderVideos,
+                    latestAddedSeconds = folderVideos.maxOfOrNull { it.dateAddedSeconds } ?: 0L
+                )
+            }
+        when (sortMode) {
+            "count" -> grouped.sortedByDescending { it.videos.size }
+            "recent" -> grouped.sortedByDescending { it.latestAddedSeconds }
+            else -> grouped.sortedBy { it.path.lowercase() }
+        }
     }
 
-    val visibleVideos = remember(videos, selectedFolder, searchText) {
-        videos.filter { video ->
+    val visibleVideos = remember(videos, selectedFolder, searchText, sortMode) {
+        val filtered = videos.filter { video ->
             (selectedFolder == null || video.folder == selectedFolder) &&
                 (searchText.isBlank() ||
                     video.name.contains(searchText, ignoreCase = true) ||
                     video.folder.contains(searchText, ignoreCase = true))
+        }
+        when (sortMode) {
+            "name" -> filtered.sortedBy { it.name.lowercase() }
+            "size" -> filtered.sortedByDescending { it.sizeBytes }
+            "duration" -> filtered.sortedByDescending { it.durationMs }
+            else -> filtered.sortedByDescending { it.dateAddedSeconds }
         }
     }
 
@@ -326,6 +347,72 @@ fun VideoLibraryScreen(
                         selectedFolder = null
                     }
                 )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (folderMode) "ORDEN DE CARPETAS" else "ORDEN DE VÍDEOS",
+                    color = LibraryMuted,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp
+                )
+                Spacer(Modifier.weight(1f))
+                Box {
+                    TextButton(onClick = { sortMenuExpanded = true }) {
+                        Text(
+                            text = when (sortMode) {
+                                "name" -> "Nombre A–Z"
+                                "size" -> "Mayor tamaño"
+                                "duration" -> "Más duración"
+                                "count" -> "Más vídeos"
+                                else -> "Más recientes"
+                            },
+                            color = LibraryAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = sortMenuExpanded,
+                        onDismissRequest = { sortMenuExpanded = false }
+                    ) {
+                        if (folderMode) {
+                            DropdownMenuItem(
+                                text = { Text("Nombre A–Z") },
+                                onClick = { sortMode = "name"; sortMenuExpanded = false }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Más vídeos") },
+                                onClick = { sortMode = "count"; sortMenuExpanded = false }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Más recientes") },
+                                onClick = { sortMode = "recent"; sortMenuExpanded = false }
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text("Más recientes") },
+                                onClick = { sortMode = "recent"; sortMenuExpanded = false }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Nombre A–Z") },
+                                onClick = { sortMode = "name"; sortMenuExpanded = false }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Mayor tamaño") },
+                                onClick = { sortMode = "size"; sortMenuExpanded = false }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Más duración") },
+                                onClick = { sortMode = "duration"; sortMenuExpanded = false }
+                            )
+                        }
+                    }
+                }
             }
 
             if (selectedFolder != null) {
