@@ -53,10 +53,10 @@ import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val LibraryBackground = Color(0xFF080B13)
-private val LibraryCard = Color(0xFF131D2B)
-private val LibraryMuted = Color(0xFF98A8BD)
-private val LibraryAccent = Color(0xFF42D9FF)
+private val LibraryBackground = Color(0xFFF4F7FC)
+private val LibraryCard = Color(0xFFFFFFFF)
+private val LibraryMuted = Color(0xFF6D7C92)
+private val LibraryAccent = Color(0xFF1769D2)
 private const val MEDIA_STORE_CHANGE_DEBOUNCE_MS = 900L
 
 private data class VideoAccess(
@@ -231,14 +231,14 @@ fun VideoLibraryScreen(
                 welcomePreferences.edit().putBoolean("welcome_seen", true).apply()
                 showWelcome = false
             },
-            containerColor = Color(0xFF172338),
+            containerColor = Color(0xFFFFFFFF),
             title = {
-                Text("Bienvenido a ANK Player", color = Color.White, fontWeight = FontWeight.ExtraBold)
+                Text("Bienvenido a ANK Player", color = Color(0xFF17243A), fontWeight = FontWeight.ExtraBold)
             },
             text = {
                 Text(
                     "Tu reproductor de vídeo local. Explora tus carpetas, busca tus vídeos, reproduce a pantalla completa, cambia pistas de audio y usa subtítulos integrados o externos.\n\nLa compatibilidad depende de los códecs del teléfono.",
-                    color = Color(0xFFD0D9E8),
+                    color = Color(0xFF33445C),
                     lineHeight = 20.sp
                 )
             },
@@ -281,7 +281,7 @@ fun VideoLibraryScreen(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "MI BIBLIOTECA",
-                    color = Color.White,
+                    color = Color(0xFF17243A),
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 18.sp,
                     letterSpacing = 0.7.sp
@@ -317,7 +317,7 @@ fun VideoLibraryScreen(
                 Column(Modifier.padding(20.dp)) {
                     Text(
                         text = "ANK necesita acceso a tus vídeos",
-                        color = Color.White,
+                        color = Color(0xFF17243A),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -336,7 +336,7 @@ fun VideoLibraryScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = LibraryAccent,
-                            contentColor = Color(0xFF06131B)
+                            contentColor = Color.White
                         ),
                         shape = RoundedCornerShape(14.dp)
                     ) {
@@ -352,7 +352,7 @@ fun VideoLibraryScreen(
                 ) {
                     Text(
                         text = "Acceso limitado: solo aparecen los vídeos autorizados.",
-                        color = Color(0xFFFFD28A),
+                        color = Color(0xFF9A6200),
                         fontSize = 10.sp,
                         lineHeight = 14.sp,
                         modifier = Modifier.weight(1f)
@@ -362,7 +362,7 @@ fun VideoLibraryScreen(
                             permissionLauncher.launch(videoPermissions())
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF243B52),
+                            containerColor = Color(0xFFE4EEFC),
                             contentColor = LibraryAccent
                         ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
@@ -384,7 +384,7 @@ fun VideoLibraryScreen(
                     onValueChange = { searchText = it },
                     singleLine = true,
                     textStyle = androidx.compose.ui.text.TextStyle(
-                        color = Color.White,
+                        color = Color(0xFF17243A),
                         fontSize = 14.sp
                     ),
                     modifier = Modifier
@@ -406,7 +406,7 @@ fun VideoLibraryScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF111927), RoundedCornerShape(12.dp))
+                    .background(Color(0xFFEAF1FA), RoundedCornerShape(12.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
@@ -518,7 +518,7 @@ fun VideoLibraryScreen(
                 Spacer(Modifier.height(5.dp))
                 Text(
                     text = selectedFolder.orEmpty(),
-                    color = Color.White,
+                    color = Color(0xFF17243A),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -535,21 +535,21 @@ fun VideoLibraryScreen(
 
                 error != null -> {
                     Surface(
-                        color = Color(0xFF281D27),
+                        color = Color(0xFFFFEEEE),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(18.dp)) {
                             Text(
                                 "No se pudo actualizar la biblioteca",
-                                color = Color(0xFFFFDAD6),
+                                color = Color(0xFF9B3038),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 error.orEmpty(),
-                                color = Color(0xFFE6BFC0),
+                                color = Color(0xFF8C4850),
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp
                             )
@@ -558,7 +558,7 @@ fun VideoLibraryScreen(
                                 onClick = { refreshKey++ },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = LibraryAccent,
-                                    contentColor = Color(0xFF06131B)
+                                    contentColor = Color(0xFF17243A)
                                 ),
                                 shape = RoundedCornerShape(11.dp)
                             ) {
@@ -640,7 +640,7 @@ private fun LibraryTab(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(9.dp))
-            .background(if (selected) Color(0xFF243B52) else Color.Transparent)
+            .background(if (selected) Color(0xFFE4EEFC) else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center
@@ -674,7 +674,7 @@ private fun FolderCard(folder: VideoFolder, onClick: () -> Unit) {
                     .fillMaxWidth()
                     .height(104.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF20384E)),
+                    .background(Color(0xFFE7F0FC)),
                 contentAlignment = Alignment.Center
             ) {
                 // The scan is sorted by newest first; reuse the same thumbnail cache as video rows.
@@ -702,7 +702,7 @@ private fun FolderCard(folder: VideoFolder, onClick: () -> Unit) {
             Column {
                 Text(
                     text = folder.path.substringAfterLast('/').ifBlank { "Vídeos" },
-                    color = Color.White,
+                    color = Color(0xFF17243A),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
@@ -734,7 +734,7 @@ private fun VideoRow(video: LibraryVideo, onClick: () -> Unit) {
             modifier = Modifier
                 .size(width = 76.dp, height = 54.dp)
                 .clip(RoundedCornerShape(9.dp))
-                .background(Color(0xFF1D344A)),
+                .background(Color(0xFFE7F0FC)),
             contentAlignment = Alignment.Center
         ) {
             VideoThumbnail(video)
@@ -743,7 +743,7 @@ private fun VideoRow(video: LibraryVideo, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = video.name,
-                color = Color.White,
+                color = Color(0xFF17243A),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1
@@ -758,7 +758,7 @@ private fun VideoRow(video: LibraryVideo, onClick: () -> Unit) {
             Spacer(Modifier.height(3.dp))
             Text(
                 text = "${formatDuration(video.durationMs)}  •  ${formatSize(video.sizeBytes)}",
-                color = Color(0xFF74849A),
+                color = Color(0xFF718198),
                 fontSize = 9.sp
             )
         }
