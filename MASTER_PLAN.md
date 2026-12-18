@@ -4,11 +4,11 @@
 >
 > **Regla permanente:** leer primero `MASTER_PLAN.md` → elegir una tarea pendiente → revisar el código que toca → implementar → ejecutar pruebas y compilación → verificar el resultado → actualizar este documento en el mismo cambio de trabajo. Nunca marcar algo como completado solo porque existe un botón, una maqueta o una compilación.
 
-**Última revisión completa:** 11 de diciembre de 2026  
+**Última revisión completa:** 18 de diciembre de 2026  
 **Repositorio:** [Alejandrokiriatos/ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)  
 **Rama principal:** `main`  
-**Versión de referencia revisada:** 0.4.6 (`versionCode 21`)  
-**Estado general:** base funcional implementada; faltan pruebas físicas, pulido de interfaz y varias funciones avanzadas.
+**Versión de referencia revisada:** 0.5.0 (`versionCode 22`) — rama `feature/youtube-personal-offline`  
+**Estado general:** base local conservada; nueva interfaz blanca/azul, navegación YouTube integrada y cola de descargas directas reanudables implementadas. La validación física en Android real sigue pendiente.
 
 ---
 
@@ -167,25 +167,24 @@ Funciones documentadas:
 - Biblioteca visual con miniaturas y progreso.
 - Paneles separados para imagen, audio y subtítulos.
 
-### 3.5 Decisión de diseño para ANK
+### 3.5 Dirección visual aprobada para ANK
 
-La referencia visual aprobada por el usuario es un reproductor oscuro, sobrio y compacto:
+La aplicación general utiliza **blanco predominante con azul** como color de identidad; no utiliza el rojo de YouTube como color de marca propio.
 
-- Cabecera superior con botón de regreso, identidad ANK y nombre del vídeo.
-- Acciones de subtítulos y menú en la parte superior.
-- Controles principales en el centro: anterior, retroceder, pausa/reproducir, avanzar y siguiente.
-- Barra de reproducción con tiempo actual y duración.
-- Parte inferior con controles rápidos de brillo, volumen, relación de aspecto y subtítulos.
-- Menú secundario ordenado para velocidad, audio, subtítulos, modo de imagen y futuras opciones.
-- Controles autoocultables y vídeo limpio cuando están ocultos.
+- Superficies principales blancas y fondos casi blancos.
+- Azul principal #1769D2 para navegación, botones, selección y acciones.
+- Texto en azul oscuro y superficies secundarias azul pálido.
+- Pantallas Inicio, YouTube, Descargas y Biblioteca con navegación inferior.
+- La biblioteca local conserva su organización por carpetas y miniaturas, adaptada a la nueva paleta.
+- El reproductor local mantiene controles autoocultables y una superficie oscura durante el vídeo para priorizar la imagen.
+- La pestaña YouTube abre el sitio móvil oficial dentro de un WebView. Su reproductor, marca y controles internos siguen siendo gestionados por YouTube; la aplicación no los altera ni superpone.
 
-No se deben añadir paneles, efectos ni elementos solo por decorar. La prioridad es legibilidad, proporción, consistencia y respuesta táctil.
-
+La prioridad sigue siendo legibilidad, proporción, consistencia, respuesta táctil y buen rendimiento en teléfonos modestos.
 ---
 
-## 4. Estado real de ANK Player — versión 0.4.6
+## 4. Estado real de ANK Player — versión 0.5.0
 
-La siguiente lista se verificó contra el código de `main`, no solo contra descripciones antiguas.
+La siguiente lista se verificó contra el código de `feature/youtube-personal-offline`, no solo contra descripciones antiguas.
 
 ### 4.1 Base del proyecto y navegación
 
@@ -385,6 +384,24 @@ La siguiente lista se verificó contra el código de `main`, no solo contra desc
 
 ---
 
+### 4.13 YouTube, nueva navegación y descargas integradas
+
+- [x] Nueva pantalla de inicio ANK con paleta blanca predominante y azul.
+- [x] Navegación inferior para Inicio, YouTube, Descargas y Biblioteca.
+- [x] Búsqueda y navegación del sitio móvil oficial de YouTube dentro de WebView.
+- [x] Reproducción de YouTube online mediante el sitio oficial; los controles de calidad del reproductor siguen siendo los del servicio.
+- [x] Cola persistente de trabajos de descarga mediante WorkManager y restricción de conectividad.
+- [x] Reintentos automáticos y retención de archivos parciales en almacenamiento interno.
+- [x] Reanudación por HTTP Range cuando el servidor devuelve el rango exacto solicitado; si el servidor no lo soporta, la descarga debe reiniciarse desde cero.
+- [x] Pausar/cancelar y reanudar desde la cola sin borrar el archivo parcial.
+- [x] Ejecución de descargas largas como trabajo en primer plano con notificación y permiso/servicio Android de tipo dataSync.
+- [x] Comprobación previa de tamaño, tipo y soporte de rangos mediante HEAD o petición parcial cuando el servidor lo permite.
+- [x] Guardado de vídeos completados en Movies/ANK Player mediante MediaStore en Android 10+.
+- [x] Validaciones y pruebas unitarias para URLs, dominios de YouTube, nombres de archivo y cálculo del progreso.
+- [ ] Selección de calidad 144p–1080p y extracción de archivos MP4 directamente desde páginas de YouTube: no implementadas. YouTube se usa mediante su sitio oficial; la descarga sin conexión y las variantes de calidad permanecen bajo los controles/funciones oficiales del servicio.
+- [ ] Pruebas físicas de la WebView, notificación, pérdida/restauración de conexión, pausado/reanudación y reproducción de los archivos guardados en el dispositivo de referencia.
+
+**Límite funcional actual:** el descargador de ANK acepta enlaces directos a archivos de vídeo servidos por HTTP/HTTPS. Guarda la variante exacta que ofrece ese enlace y no recodifica el vídeo. No convierte una página de YouTube en un enlace MP4 ni evade las opciones oficiales de descarga.
 ## 5. Orden de trabajo obligatorio
 
 No saltar fases por querer añadir muchas funciones. El orden se puede modificar solo si un error crítico lo exige; anotar el motivo.
@@ -467,36 +484,25 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 
 ## 6. Versión actual y evidencia
 
-**Versión de código revisada:** 0.4.6  
-**versionCode:** 21  
-**Build debug:** CI aprobado en Build 144; pruebas JVM, `assembleDebug` y publicación del artefacto completados; APK extraído y verificado (15,497,590 bytes).
+**Versión de código revisada:** 0.5.0  
+**versionCode:** 22  
+**applicationId:** `com.ank.player`  
+**Rama de trabajo:** `feature/youtube-personal-offline`  
+**Build debug:** GitHub Actions run 164 completado con éxito: `testDebugUnitTest`, `assembleDebug` y publicación del artefacto.
+
+- [Build 164 / versión 0.5.0 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/50399090156)
+- Artefacto APK debug verificado: 16,025,648 bytes; SHA-256 `62b94f6c92c5d545a5c1e9b9e8d0905148e00ce7d4904749807e1bbd000fb013`.
+- El APK es una compilación debug. La clave privada de release estable todavía no está configurada; no se debe asumir que builds debug de ejecuciones distintas puedan instalarse como actualización una sobre otra.
+- La firma release permanente, la prueba de actualización sin desinstalar y el paquete de publicación final siguen pendientes.
+- No consta prueba física documentada en el teléfono de referencia. La compilación y las pruebas JVM no sustituyen la prueba de instalación, interacción, notificación, WebView, reproducción y descargas reales en el dispositivo.
 
 - [Build 144 / versión 0.4.6 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48792476439)
-- [Build 142 / versión 0.4.5 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48791938569)
-- [Build 140 / versión 0.4.4 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48791518633)
-- [Build 138 / versión 0.4.3 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48790832077)
-- [Build 137 / versión 0.4.2 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48789867751)
-- [Build 106 / versión 0.4.0 — GitHub Actions](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/48757436080)
-- La versión 0.4.1 añadió iconos vectoriales, sincronización de sliders y selector explícito de velocidad. Su CI falló porque `PlayerScreen.kt` no importaba `com.ank.player.R`; el import se corrigió en 0.4.2.
-- La versión 0.4.2 contiene la corrección del import `R` y los ajustes iniciales de áreas táctiles y aviso de subtítulo.
-- La versión 0.4.3 sincronizó el volumen con cambios externos del sistema y añadió estados visuales propios de buffering, error y reproducción terminada. Build 138: pruebas JVM, `assembleDebug` y publicación de artefacto completados con éxito.
-- APK debug 0.4.3 verificado: 15,497,596 bytes; SHA-256 `1844b3b493925aab5951e9323faccfcd7e92d4c0b7cda8dffb330dfaa5993a5e`. La firma release permanente sigue pendiente.
-- La versión 0.4.4 incorpora caché persistente de miniaturas en `cacheDir` con límite de 32 MiB y expulsión LRU. Build 140: pruebas JVM, `assembleDebug` y publicación de artefacto completados con éxito.
-- APK debug 0.4.4 verificado: 15,497,588 bytes; SHA-256 `8d042e703a27a2990c69c704f4d0628232926a45a98bbff7902f5bb60628339c`. La caché puede regenerarse si Android borra el directorio temporal de la aplicación.
-- La versión 0.4.5 muestra fotogramas reales como portadas de carpetas y comparte la caché de miniaturas con las filas de vídeo. Build 142: pruebas JVM, `assembleDebug` y publicación del artefacto completados con éxito.
-- APK debug 0.4.5 verificado: 15,497,606 bytes; SHA-256 `4c4caf46ac98c2e5e461a9df9e27e44b837fbb25ad6b9075c39809c575ec3c0d`. La apariencia y desplazamiento de las tarjetas aún requieren prueba en el teléfono.
-- La versión 0.4.6 añade observación de MediaStore y resincronización automática agrupada para mantener la biblioteca al día. Build 144: pruebas JVM, `assembleDebug` y publicación del artefacto completados con éxito.
-- APK debug 0.4.6 verificado: 15,497,590 bytes; SHA-256 `684ee247be8e7dafeb99b1ff66ce1c62739fd763ccfb1012130534bd73c99c39`. Falta validar en el teléfono que los cambios de carpetas/ficheros disparen una actualización sin reescaneos repetitivos.
 - [Repositorio ANK-Playerv](https://github.com/Alejandrokiriatos/ANK-Playerv)
-
-**No consta prueba física documentada.** Por tanto, no se considera verificada en un teléfono real la apariencia de 0.4.1, la interacción de los controles, rotación, gestos, permisos o funcionamiento prolongado del servicio.
-
----
-
 ## 7. Bitácora de cambios
 
 | Fecha | Versión/commit | Trabajo | Estado |
 |---|---|---|---|
+| 18-12-2026 | 0.5.0 / `b3cc25a` | Inicio blanco/azul, navegación YouTube en WebView, cola directa reanudable con WorkManager/FGS y comprobación de tamaño/rangos; versionCode 22 | [x] Build 164: pruebas JVM, assembleDebug y APK verificados; prueba física pendiente |
 | 11-12-2026 | 0.4.6 | Observador MediaStore con resincronización automática agrupada; versionCode 21 | [x] Build 144: pruebas JVM, assembleDebug y APK verificados; validación física pendiente |
 | 11-12-2026 | 0.4.5 | Portadas con fotogramas reales en las tarjetas de carpeta; versionCode 20 | [x] Build 142: pruebas JVM, assembleDebug y APK verificados |
 | 11-12-2026 | 0.4.4 | Caché interna persistente de miniaturas con tope de 32 MiB y expulsión LRU; versionCode 19 | [x] Build 140: pruebas JVM, assembleDebug y APK verificados |
