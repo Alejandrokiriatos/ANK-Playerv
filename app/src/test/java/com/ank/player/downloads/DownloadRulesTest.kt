@@ -27,6 +27,16 @@ class DownloadRulesTest {
     }
 
     @Test
+    fun storagePreflightKeepsReserveAndAllowsUnknownSizeForIncrementalChecks() {
+        val reserve = 8L * 1024L * 1024L
+        assertTrue(DownloadRules.hasEnoughStorage(40L * 1024L * 1024L, 32L * 1024L * 1024L))
+        assertFalse(DownloadRules.hasEnoughStorage(39L * 1024L * 1024L, 32L * 1024L * 1024L))
+        assertTrue(DownloadRules.hasEnoughStorage(1L, -1L))
+        assertFalse(DownloadRules.hasEnoughStorage(-1L, 100L))
+        assertEquals(reserve, 8L * 1024L * 1024L)
+    }
+
+    @Test
     fun progressIsBoundedAndHandlesUnknownSizes() {
         assertEquals(50, DownloadRules.progressPercent(50, 100))
         assertEquals(100, DownloadRules.progressPercent(140, 100))
