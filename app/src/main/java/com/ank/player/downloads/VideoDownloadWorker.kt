@@ -1,13 +1,18 @@
 package com.ank.player.downloads
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ContentValues
+import android.content.pm.ServiceInfo
 import android.content.Context
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import kotlinx.coroutines.CancellationException
@@ -34,6 +39,7 @@ class VideoDownloadWorker(
         DownloadRules.validateDirectVideoUrl(source)?.let {
             return Result.failure(workDataOf(KEY_ERROR to it))
         }
+        setForeground(createForegroundInfo(title.ifBlank { "ANK Player" }))
 
         return try {
             withContext(Dispatchers.IO) {
@@ -45,6 +51,37 @@ class VideoDownloadWorker(
             Result.retry()
         } catch (error: Exception) {
             Result.failure(workDataOf(KEY_ERROR to (error.localizedMessage ?: "No se pudo completar la descarga.")))
+        }
+    }
+
+    override suspend fun getForegroundInfo(): ForegroundInfo =
+        createForegroundInfo(inputData.getString(KEY_TITLE).orEmpty().ifBlank { "ANK Player" })
+
+    private fun createForegroundInfo(title: String, progress: Int? = null): ForegroundInfo {
+        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "Descargas ANK", NotificationManager.IMPORTANCE_LOW)
+            )
+        }
+        val text = if (progress == null) {
+            "Descargando en segundo plano · se reanuda al volver la conexión"
+        } else {
+            "Descarga en curso · $progress%"
+        }
+        val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setProgress(100, progress ?: 0, progress == null)
+            .build()
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            ForegroundInfo(NOTIFICATION_ID, notification)
         }
     }
 
@@ -78,17 +115,15 @@ class VideoDownloadWorker(
             val oldBytes = partial.length()
             val append = oldBytes > 0L &&
                 response == HttpURLConnection.HTTP_PARTIAL &&
-                (rangeStart == null || rangeStart == oldBytes)
+                rangeStart == oldBytes
 
-            if (oldBytes > 0L && response == HttpURLConnection.HTTP_PARTIAL &&
-                rangeStart != null && rangeStart != oldBytes
-            ) {
+            if (oldBytes > 0L && response == HttpURLConnection.HTTP_PARTIAL && !append) {
                 partial.delete()
                 return Result.failure(workDataOf(KEY_ERROR to "El servidor devolvió un rango distinto; vuelve a iniciar la descarga."))
             }
 
             val offset = if (append) oldBytes else 0L
-            val contentLength = connection.contentLengthLong
+            val contentLength = connection.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
             val totalBytes = if (contentLength > 0L) offset + contentLength else -1L
             val mimeType = connection.contentType
                 ?.substringBefore(";")
@@ -107,6 +142,7 @@ class VideoDownloadWorker(
 
             var downloaded = offset
             var lastProgressAt = 0L
+            var lastNotificationAt = 0L
             connection.inputStream.use { input ->
                 FileOutputStream(partial, append).use { output ->
                     val buffer = ByteArray(64 * 1024)
@@ -118,15 +154,21 @@ class VideoDownloadWorker(
                         downloaded += read
                         val now = System.currentTimeMillis()
                         if (now - lastProgressAt > 700L) {
+                            val percent = if (totalBytes > 0L) DownloadRules.progressPercent(downloaded, totalBytes) else 0
                             setProgress(
                                 workDataOf(
-                                    KEY_PROGRESS to if (totalBytes > 0L) DownloadRules.progressPercent(downloaded, totalBytes) else 0,
+                                    KEY_PROGRESS to percent,
                                     KEY_DOWNLOADED to downloaded,
                                     KEY_TOTAL to totalBytes,
                                     KEY_TITLE to (requestedTitle.ifBlank { partial.nameWithoutExtension })
                                 )
                             )
                             lastProgressAt = now
+                        }
+                        if (now - lastNotificationAt > 2500L) {
+                            val percent = if (totalBytes > 0L) DownloadRules.progressPercent(downloaded, totalBytes) else null
+                            setForeground(createForegroundInfo(requestedTitle.ifBlank { "ANK Player" }, percent))
+                            lastNotificationAt = now
                         }
                     }
                     output.fd.sync()
@@ -214,6 +256,8 @@ class VideoDownloadWorker(
     }
 
     companion object {
+        private const val CHANNEL_ID = "ank_downloads"
+        private const val NOTIFICATION_ID = 0xA11
         const val TAG = "ank-video-download"
         const val KEY_URL = "url"
         const val KEY_TITLE = "title"
