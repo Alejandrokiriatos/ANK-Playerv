@@ -159,7 +159,7 @@ fun DownloadsScreen(modifier: Modifier = Modifier) {
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 items(entries, key = { it.id.toString() }) { item ->
