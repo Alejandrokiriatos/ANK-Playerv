@@ -12,8 +12,8 @@ android {
         applicationId = "com.ank.player"
         minSdk = 23
         targetSdk = 35
-        versionCode = 21
-        versionName = "0.4.6"
+        versionCode = 22
+        versionName = "0.5.0"
     }
 
     buildTypes {
@@ -58,6 +58,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-ui:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 
