@@ -20,7 +20,7 @@ object DownloadRules {
             return "El enlace debe comenzar con http:// o https://."
         }
         if (isYouTubeUrl(value)) {
-            return "Para YouTube usa la reproducción oficial y sus opciones de descarga sin conexión. Esta cola admite enlaces directos a archivos de vídeo."
+            return "YouTube se reproduce desde su sitio oficial; la descarga sin conexión debe usar las opciones oficiales del servicio. Esta cola admite enlaces directos a archivos de vídeo."
         }
         return null
     }
@@ -34,7 +34,7 @@ object DownloadRules {
 
     fun safeFileName(raw: String): String {
         val cleaned = raw.trim()
-            .replace(Regex("[\\\\/:*?\\"<>|\\p{Cntrl}]"), "_")
+            .replace(Regex("""[\\/:*?"<>|\p{Cntrl}]"""), "_")
             .trim('.', ' ')
             .take(100)
         return cleaned.ifBlank { "video-descargado" }
