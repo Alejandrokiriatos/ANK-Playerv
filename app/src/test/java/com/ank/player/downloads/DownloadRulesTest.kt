@@ -33,7 +33,9 @@ class DownloadRulesTest {
         assertFalse(DownloadRules.hasEnoughStorage(39L * 1024L * 1024L, 32L * 1024L * 1024L))
         assertTrue(DownloadRules.hasEnoughStorage(1L, -1L))
         assertFalse(DownloadRules.hasEnoughStorage(-1L, 100L))
-        assertEquals(reserve, 8L * 1024L * 1024L)
+        assertFalse(DownloadRules.hasEnoughStorage(Long.MAX_VALUE, Long.MAX_VALUE))
+        assertFalse(DownloadRules.hasEnoughStorage(20L, 1L, reserveBytes = -1L))
+        assertTrue(DownloadRules.hasEnoughStorage(20L, 10L, reserveBytes = 10L))
     }
 
     @Test
