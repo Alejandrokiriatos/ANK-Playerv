@@ -169,7 +169,7 @@ fun DownloadsScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                items(entries, key = { it.id.toString() }) { item ->
+                items(entries, key = { it.workInfo.id.toString() }) { item ->
                     DownloadItem(item = item, onPause = {
                         WorkManager.getInstance(context).cancelWorkById(item.workInfo.id)
                     }, onResume = {
