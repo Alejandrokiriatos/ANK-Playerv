@@ -68,7 +68,7 @@ fun YouTubeScreen(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text("YouTube", color = Color(0xFF17243A), fontSize = 26.sp)
         Text(
-            "Reproducción online mediante el sitio oficial de YouTube.",
+            "Reproducción online mediante el sitio oficial de YouTube. La calidad se ajusta desde los controles del reproductor; las descargas offline usan las opciones oficiales de YouTube.",
             color = Color(0xFF6D7C92),
             fontSize = 12.sp,
             modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
