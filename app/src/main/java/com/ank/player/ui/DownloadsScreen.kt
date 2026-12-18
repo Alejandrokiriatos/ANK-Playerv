@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.ank.player.downloads.DownloadQueueRepository
+import com.ank.player.downloads.DownloadMetadata
 import com.ank.player.downloads.DownloadRules
 import com.ank.player.downloads.VideoDownloadWorker
 import kotlinx.coroutines.Dispatchers
@@ -43,13 +44,15 @@ private val DownloadBlue = Color(0xFF1769D2)
 private val DownloadInk = Color(0xFF17243A)
 private val DownloadMuted = Color(0xFF6D7C92)
 
+private data class DownloadListItem(val workInfo: WorkInfo, val metadata: DownloadMetadata)
+
 @Composable
 fun DownloadsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current.applicationContext
     var url by rememberSaveable { mutableStateOf("") }
     var title by rememberSaveable { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
-    var entries by remember { mutableStateOf(emptyList<WorkInfo>()) }
+    var entries by remember { mutableStateOf(emptyList<DownloadListItem>()) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -59,6 +62,10 @@ fun DownloadsScreen(modifier: Modifier = Modifier) {
                         .getWorkInfosByTag(VideoDownloadWorker.TAG)
                         .get()
                         .sortedByDescending { it.state == WorkInfo.State.RUNNING }
+                        .mapNotNull { info ->
+                            DownloadQueueRepository.metadataFor(context, info.tags)
+                                ?.let { DownloadListItem(info, it) }
+                        }
                 }.getOrDefault(emptyList())
             }
             delay(1500)
@@ -164,13 +171,9 @@ fun DownloadsScreen(modifier: Modifier = Modifier) {
             ) {
                 items(entries, key = { it.id.toString() }) { item ->
                     DownloadItem(item = item, onPause = {
-                        WorkManager.getInstance(context).cancelWorkById(item.id)
+                        WorkManager.getInstance(context).cancelWorkById(item.workInfo.id)
                     }, onResume = {
-                        DownloadQueueRepository.enqueue(
-                            context,
-                            item.inputData.getString(VideoDownloadWorker.KEY_URL).orEmpty(),
-                            item.inputData.getString(VideoDownloadWorker.KEY_TITLE).orEmpty()
-                        )
+                        DownloadQueueRepository.enqueue(context, item.metadata.url, item.metadata.title)
                     })
                 }
             }
@@ -179,22 +182,22 @@ fun DownloadsScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun DownloadItem(item: WorkInfo, onPause: () -> Unit, onResume: () -> Unit) {
-    val title = item.progress.getString(VideoDownloadWorker.KEY_TITLE)
-        ?: item.inputData.getString(VideoDownloadWorker.KEY_TITLE)
-        ?: "Vídeo"
-    val downloaded = item.progress.getLong(VideoDownloadWorker.KEY_DOWNLOADED, 0L)
-    val total = item.progress.getLong(VideoDownloadWorker.KEY_TOTAL, -1L)
-    val percent = item.progress.getInt(VideoDownloadWorker.KEY_PROGRESS, 0)
-    val running = item.state == WorkInfo.State.RUNNING
-    val waiting = item.state == WorkInfo.State.ENQUEUED || item.state == WorkInfo.State.BLOCKED
-    val retryable = item.state == WorkInfo.State.CANCELLED || item.state == WorkInfo.State.FAILED
-    val status = when (item.state) {
+private fun DownloadItem(item: DownloadListItem, onPause: () -> Unit, onResume: () -> Unit) {
+    val info = item.workInfo
+    val title = info.progress.getString(VideoDownloadWorker.KEY_TITLE)
+        ?: item.metadata.title.ifBlank { "Vídeo" }
+    val downloaded = info.progress.getLong(VideoDownloadWorker.KEY_DOWNLOADED, 0L)
+    val total = info.progress.getLong(VideoDownloadWorker.KEY_TOTAL, -1L)
+    val percent = info.progress.getInt(VideoDownloadWorker.KEY_PROGRESS, 0)
+    val running = info.state == WorkInfo.State.RUNNING
+    val waiting = info.state == WorkInfo.State.ENQUEUED || info.state == WorkInfo.State.BLOCKED
+    val retryable = info.state == WorkInfo.State.CANCELLED || info.state == WorkInfo.State.FAILED
+    val status = when (info.state) {
         WorkInfo.State.ENQUEUED -> "En espera de conexión"
         WorkInfo.State.BLOCKED -> "En cola"
         WorkInfo.State.RUNNING -> if (total > 0L) "Descargando · $percent%" else "Descargando"
         WorkInfo.State.SUCCEEDED -> "Guardado en el teléfono"
-        WorkInfo.State.FAILED -> item.outputData.getString(VideoDownloadWorker.KEY_ERROR) ?: "No se pudo descargar"
+        WorkInfo.State.FAILED -> info.outputData.getString(VideoDownloadWorker.KEY_ERROR) ?: "No se pudo descargar"
         WorkInfo.State.CANCELLED -> "Pausada · archivo parcial conservado"
     }
 
