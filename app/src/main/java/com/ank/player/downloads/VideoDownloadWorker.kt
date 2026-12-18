@@ -63,7 +63,7 @@ class VideoDownloadWorker(
             }
         }
 
-        try {
+        return try {
             val response = connection.responseCode
             if (response == 408 || response == 429 || response >= 500) return Result.retry()
             if (response != HttpURLConnection.HTTP_OK && response != HttpURLConnection.HTTP_PARTIAL) {
