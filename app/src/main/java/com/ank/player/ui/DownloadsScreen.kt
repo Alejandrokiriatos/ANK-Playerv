@@ -15,6 +15,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,12 +34,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.ank.player.downloads.DirectMediaInspector
+import com.ank.player.downloads.DirectMediaInfo
 import com.ank.player.downloads.DownloadQueueRepository
 import com.ank.player.downloads.DownloadMetadata
 import com.ank.player.downloads.DownloadRules
 import com.ank.player.downloads.VideoDownloadWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val DownloadBlue = Color(0xFF1769D2)
@@ -52,6 +57,9 @@ fun DownloadsScreen(modifier: Modifier = Modifier) {
     var url by rememberSaveable { mutableStateOf("") }
     var title by rememberSaveable { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+    var preview by remember { mutableStateOf<DirectMediaInfo?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf(emptyList<DownloadListItem>()) }
 
     LaunchedEffect(Unit) {
@@ -92,7 +100,7 @@ fun DownloadsScreen(modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = url,
-                    onValueChange = { url = it; message = null },
+                    onValueChange = { url = it; message = null; preview = null },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text("Enlace directo al archivo") },
@@ -111,11 +119,51 @@ fun DownloadsScreen(modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "La aplicación conserva el archivo parcial y reintenta cuando vuelve la conexión. La reanudación exacta depende de que el servidor admita solicitudes HTTP Range.",
+                    "La descarga guarda la calidad y el formato exactos del enlace. Elige la variante deseada en la fuente antes de copiar su enlace; ANK no recodifica el vídeo.",
                     color = DownloadMuted,
                     fontSize = 11.sp,
                     lineHeight = 16.sp
                 )
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = {
+                        val checkUrl = url.trim()
+                        val validation = DownloadRules.validateDirectVideoUrl(checkUrl)
+                        if (validation != null) {
+                            message = validation
+                        } else {
+                            scope.launch {
+                                checking = true
+                                val result = runCatching {
+                                    withContext(Dispatchers.IO) { DirectMediaInspector.inspect(checkUrl) }
+                                }
+                                preview = result.getOrNull()
+                                message = result.exceptionOrNull()?.localizedMessage
+                                    ?: "Datos del archivo comprobados."
+                                checking = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                ) {
+                    Text(if (checking) "COMPROBANDO..." else "COMPROBAR TAMAÑO Y REANUDACIÓN", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                }
+                preview?.let { info ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF2FF)),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("ARCHIVO DETECTADO", color = DownloadBlue, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            Text(info.fileName, color = DownloadInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
+                            Text("Tamaño: ${info.sizeBytes?.let { formatBytes(it) } ?: "no publicado"}", color = DownloadInk, fontSize = 12.sp)
+                            Text(if (info.supportsResume) "El servidor anuncia soporte para reanudar." else "El servidor no confirma reanudación por rangos.", color = DownloadMuted, fontSize = 11.sp)
+                            Text(info.mimeType ?: "Tipo de archivo no declarado", color = DownloadMuted, fontSize = 10.sp)
+                        }
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 Button(
                     onClick = {
