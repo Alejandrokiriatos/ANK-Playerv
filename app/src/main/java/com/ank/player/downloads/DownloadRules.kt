@@ -32,8 +32,10 @@ object DownloadRules {
      */
     fun hasEnoughStorage(availableBytes: Long, remainingBytes: Long, reserveBytes: Long = 8L * 1024L * 1024L): Boolean {
         if (remainingBytes < 0L) return true
-        if (availableBytes < 0L) return false
-        return availableBytes >= remainingBytes + reserveBytes
+        if (availableBytes < 0L || reserveBytes < 0L) return false
+        // Subtract the reserve instead of adding it to remainingBytes, which
+        // avoids Long overflow for unusually large server-reported files.
+        return availableBytes >= reserveBytes && availableBytes - reserveBytes >= remainingBytes
     }
 
     fun progressPercent(downloaded: Long, total: Long): Int {
