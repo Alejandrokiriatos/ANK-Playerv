@@ -192,8 +192,7 @@ private fun HomeDashboard(
             ) {
                 Column(Modifier.padding(19.dp)) {
                     Text("TU BIBLIOTECA, SIN INTERNET", color = Color.White.copy(alpha = 0.78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                    Text("Prepara ahora.
-Disfruta después.", color = Color.White, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
+                    Text("Prepara ahora.\\nDisfruta después.", color = Color.White, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
                     Text("Las descargas compatibles continúan cuando vuelve la conexión y guardan los archivos en el teléfono.", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 7.dp))
                     Button(
                         onClick = onOpenDownloads,
