@@ -1,0 +1,42 @@
+package com.ank.player.downloads
+
+import java.net.URI
+
+object DownloadRules {
+    fun isYouTubeUrl(raw: String): Boolean {
+        val host = runCatching { URI(raw.trim()).host?.lowercase() }.getOrNull() ?: return false
+        return host == "youtu.be" ||
+            host == "youtube.com" ||
+            host.endsWith(".youtube.com") ||
+            host == "youtube-nocookie.com" ||
+            host.endsWith(".youtube-nocookie.com")
+    }
+
+    fun validateDirectVideoUrl(raw: String): String? {
+        val value = raw.trim()
+        val uri = runCatching { URI(value) }.getOrNull()
+            ?: return "Escribe un enlace válido."
+        if (uri.scheme !in listOf("http", "https") || uri.host.isNullOrBlank()) {
+            return "El enlace debe comenzar con http:// o https://."
+        }
+        if (isYouTubeUrl(value)) {
+            return "Para YouTube usa la reproducción oficial y sus opciones de descarga sin conexión. Esta cola admite enlaces directos a archivos de vídeo."
+        }
+        return null
+    }
+
+    fun progressPercent(downloaded: Long, total: Long): Int {
+        if (total <= 0L) return 0
+        return ((downloaded.coerceAtLeast(0L) * 100L) / total)
+            .coerceIn(0L, 100L)
+            .toInt()
+    }
+
+    fun safeFileName(raw: String): String {
+        val cleaned = raw.trim()
+            .replace(Regex("[\\\\/:*?\\"<>|\\p{Cntrl}]"), "_")
+            .trim('.', ' ')
+            .take(100)
+        return cleaned.ifBlank { "video-descargado" }
+    }
+}
