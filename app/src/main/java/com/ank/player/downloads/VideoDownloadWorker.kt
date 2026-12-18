@@ -140,6 +140,14 @@ class VideoDownloadWorker(
                 return Result.failure(workDataOf(KEY_ERROR to "El servidor no identificó un archivo de vídeo compatible."))
             }
 
+            val remainingBytes = if (totalBytes > 0L) (totalBytes - offset).coerceAtLeast(0L) else -1L
+            val freeBytes = partial.parentFile?.usableSpace ?: -1L
+            if (!DownloadRules.hasEnoughStorage(freeBytes, remainingBytes)) {
+                return Result.failure(
+                    workDataOf(KEY_ERROR to "No hay espacio suficiente. Libera almacenamiento e inténtalo de nuevo.")
+                )
+            }
+
             var downloaded = offset
             var lastProgressAt = 0L
             var lastNotificationAt = 0L
@@ -150,6 +158,14 @@ class VideoDownloadWorker(
                         currentCoroutineContext().ensureActive()
                         val read = input.read(buffer)
                         if (read < 0) break
+                        // Protect the device from filling completely when the server
+                        // does not publish Content-Length.
+                        val currentFreeBytes = partial.parentFile?.usableSpace ?: -1L
+                        if (currentFreeBytes >= 0L && currentFreeBytes < read + MINIMUM_FREE_SPACE_BYTES) {
+                            return Result.failure(
+                                workDataOf(KEY_ERROR to "La descarga se detuvo para no llenar el almacenamiento. Libera espacio y vuelve a intentarlo.")
+                            )
+                        }
                         output.write(buffer, 0, read)
                         downloaded += read
                         val now = System.currentTimeMillis()
@@ -266,5 +282,6 @@ class VideoDownloadWorker(
         const val KEY_TOTAL = "total_bytes"
         const val KEY_ERROR = "error"
         const val KEY_OUTPUT_URI = "output_uri"
+        private const val MINIMUM_FREE_SPACE_BYTES = 8L * 1024L * 1024L
     }
 }
