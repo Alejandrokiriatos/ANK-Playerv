@@ -201,6 +201,17 @@ class VideoDownloadWorker(
             )
             val extension = extensionFor(source, mimeType)
             val fileName = if (baseName.lowercase(Locale.US).endsWith(".$extension")) baseName else "$baseName.$extension"
+            // The temporary download and the final public MediaStore file may
+            // live on different volumes. Check the destination before copying so
+            // a finished download does not fail repeatedly on a nearly full phone.
+            val destinationFreeBytes = applicationContext
+                .getExternalFilesDir(Environment.DIRECTORY_MOVIES)
+                ?.usableSpace ?: applicationContext.filesDir.usableSpace
+            if (!DownloadRules.hasEnoughStorage(destinationFreeBytes, partial.length())) {
+                return Result.failure(
+                    workDataOf(KEY_ERROR to "La descarga terminó, pero no hay espacio para guardarla en Películas. Libera espacio y vuelve a intentarlo.")
+                )
+            }
             val savedUri = publishDownloadedFile(partial, fileName, mimeType)
                 ?: return Result.failure(workDataOf(KEY_ERROR to "No se pudo guardar el vídeo en el almacenamiento."))
             partial.delete()
