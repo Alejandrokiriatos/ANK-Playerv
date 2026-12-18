@@ -25,6 +25,17 @@ object DownloadRules {
         return null
     }
 
+    /**
+     * Keeps a small amount of free storage for Android and the app while a
+     * download is being written. A zero/unknown remaining size is checked
+     * incrementally by the worker instead.
+     */
+    fun hasEnoughStorage(availableBytes: Long, remainingBytes: Long, reserveBytes: Long = 8L * 1024L * 1024L): Boolean {
+        if (remainingBytes < 0L) return true
+        if (availableBytes < 0L) return false
+        return availableBytes >= remainingBytes + reserveBytes
+    }
+
     fun progressPercent(downloaded: Long, total: Long): Int {
         if (total <= 0L) return 0
         return ((downloaded.coerceAtLeast(0L) * 100L) / total)
