@@ -562,7 +562,7 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 
 ## 10. Bitácora de ANK Shadow
 
-| 22-12-2026 | ANK Shadow 0.2.0 | Marcadores e historial local persistentes del perfil Normal; modo Sombra sin escritura de historial; pruebas de codec, deduplicación, límites y limpieza | [~] Código añadido; CI y artefacto de esta iteración pendientes |
+| 22-12-2026 | ANK Shadow 0.2.0 | Marcadores e historial local persistentes del perfil Normal; modo Sombra sin escritura de historial; 7 pruebas nuevas | [x] CI 51199218909 aprobado; ambos APK compilados y ZIP íntegro/verificado. Prueba física pendiente |
 
 | Fecha | Versión/rama | Trabajo | Estado |
 |---|---|---|---|
@@ -581,3 +581,9 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 - ANK Player debug APK actualizado: 15,497,587 bytes; SHA-256 `96b4d1c3da3e44bfc34352499699f04f210b5fc509b76e24611e9d519fcd6dc0`.
 - Ambos APK se extrajeron del ZIP sin errores; se comprobó la estructura ZIP de cada APK. No se ha probado instalación ni navegación en un dispositivo físico.
 - La interfaz de pestañas se añadió en `4f451ee8cf0389918ba5e2505f534e1b761608b4`; cierre activo corregido en `0c6434009091bed95f7ecdcd67850d157f54466c`. El modelo `BrowserTabsState`, Saver restaurable y tests JVM se añadieron en `d84019a5`, `396af689`, `6b456b24` y `c64ab544`. El run `51192395225` falló al compilar por tipos del Saver y por tratar `BrowserTab` como `String` en la interfaz; correcciones en `16cff5cd`, `e5de991` y `a4a005a`. El último error del test de serialización se corrigió en `d7bcb216ecb2fa333c0928c95d9fa109c5e800d8`. [Run 51196563704](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/51196563704): [x] pruebas JVM, compilación de `:app` y `:shadow`, y publicación del artefacto completadas correctamente. Artefacto `ank-android-debug-apks` (24,711,247 bytes), SHA-256 ZIP `7542b2b2320bdcd1d603ada46d23c1205f3c180b3bb74fb2a0a2169532f2c059`; APK Shadow 28,257,793 bytes, SHA-256 `424409903910ac9cd8f965e0d57608e9f96c434ad8362d9a7e9b1efa8d3abc6a`; APK Player 15,497,587 bytes, SHA-256 `c2d5d9a0ce4e13e76ec76ebc8bb439e8c3d9e88f024cb598a782960dedea4f48`. ZIP y ambos APK se extrajeron y comprobaron sin errores. No se ha probado instalación ni navegación en un dispositivo físico.
+
+- ANK Shadow 0.2.0 / commit de código `8cd06952b3163d9fa73d2cf9e3307f7703ac445c`. [GitHub Actions Run 51199218909](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/51199218909): [x] pruebas JVM, `:app:assembleDebug`, `:shadow:assembleDebug` y publicación de artefacto completados correctamente.
+- Artefacto `ank-android-debug-apks`, ID `17607346189`, ZIP 24,736,362 bytes; SHA-256 `f3d0854f8a27822efa960205ccf043fd61c60129674fedb82999a073cf6cd094`. ZIP probado con `unzip -t`, sin errores.
+- APK ANK Shadow 0.2.0: 28,323,329 bytes; SHA-256 `6c8e654b618fe9a3088094f03f87f33f1c024f6e3484a4a90eaf6ecaf20e7183`.
+- APK ANK Player: 15,497,589 bytes; SHA-256 `3181d7ee1cd8a50919a18ed7702e12e08581fc8714ba62e23bc680869fd4a671`.
+- Ambos APK se extrajeron del ZIP validado. No hay evidencia de instalación, navegación ni prueba de limpieza Sombra en un dispositivo físico; esas validaciones siguen pendientes.
