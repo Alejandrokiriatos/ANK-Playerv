@@ -110,7 +110,7 @@ object BrowserDownloadFilename {
             val candidate = "$stem ($index)$extension"
             if (!exists(candidate)) return candidate
         }
-        return "$stem-\${System.currentTimeMillis()}$extension"
+        return stem + "-" + System.currentTimeMillis() + extension
     }
 }
 
