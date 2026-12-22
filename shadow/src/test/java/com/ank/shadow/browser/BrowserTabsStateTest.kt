@@ -61,6 +61,14 @@ class BrowserTabsStateTest {
     }
 
     @Test
+    fun invalidTabIdsDoNotChangeTheState() {
+        val state = BrowserTabsState().open().updateActiveUrl("https://two.example")
+
+        assertEquals(state, state.select("missing"))
+        assertEquals(state, state.close("missing"))
+    }
+
+    @Test
     fun closingLastTabResetsItToHome() {
         val state = BrowserTabsState().updateActiveUrl("https://one.example")
         val updated = state.close("tab-1")
