@@ -249,7 +249,8 @@ fun BrowserScreen(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 1.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            tabs.forEachIndexed { index, id ->
+            tabs.forEachIndexed { index, tab ->
+                val id = tab.id
                 val selected = id == activeTabId
                 Surface(
                     shape = RoundedCornerShape(10.dp),
