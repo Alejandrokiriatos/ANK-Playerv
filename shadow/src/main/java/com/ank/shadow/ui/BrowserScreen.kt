@@ -1,5 +1,6 @@
 package com.ank.shadow.ui
 
+import android.app.Activity
 import android.content.Context
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
@@ -17,7 +18,6 @@ import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +49,7 @@ fun BrowserScreen(
     onCloseShadow: () -> Unit
 ) {
     val context = LocalContext.current
+    val activity = context as? Activity
     val prefs = remember { context.getSharedPreferences("ank_shadow_preferences", Context.MODE_PRIVATE) }
 
     var provider by remember {
@@ -102,7 +103,9 @@ fun BrowserScreen(
     DisposableEffect(isShadow) {
         onDispose {
             val view = webRef.value
-            if (isShadow) clearShadowSession(view, context) else view?.stopLoading()
+            // Rotation destroys the composition too; clear only when the Activity is actually closing.
+            if (isShadow && activity?.isFinishing == true) clearShadowSession(view, context)
+            else view?.stopLoading()
             view?.destroy()
             webRef.value = null
         }
