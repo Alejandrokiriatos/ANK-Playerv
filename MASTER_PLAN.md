@@ -552,7 +552,7 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 - [~] Escudo inicial de anuncios/rastreadores por dominio integrado en WebView: reglas locales sin conexión, interruptor activo por defecto, contador de solicitudes bloqueadas y actualización manual de la lista StevenBlack (MIT). Añadidos parser y tests; falta validar compilación, compatibilidad de sitios y rendimiento en dispositivo.
 - [~] Pestañas múltiples básicas: abrir hasta 8, cambiar entre pestañas, cerrar y conservar la URL de cada una mediante estado restaurable. La implementación usa un único WebView; al cambiar se vuelve a cargar la URL y se limpia la pila de atrás para no mezclar navegación entre pestañas. No conserva páginas vivas ni historial independiente por pestaña. Tests JVM cubren límite, selección, cierre y serialización/restauración. Descargas y permisos web explícitos siguen pendientes.
 - [x] Marcadores e historial local persistentes en el perfil Normal, con límite de 200 entradas cada uno, apertura desde las listas, eliminación individual de marcadores y borrado del historial. El modo Sombra no consulta ni escribe esta biblioteca.
-- [ ] Descargas web mediante DownloadManager y registro visual de descargas.
+- [~] Descargas HTTP/HTTPS en el perfil Normal mediante Android DownloadManager, con aviso del sistema, nombre de archivo saneado, lista local de las 100 solicitudes recientes y acceso a Descargas de Android. Se bloquean en Sombra para evitar guardar archivos fuera de la sesión; quedan pendientes CI y prueba real de descarga.
 - [ ] Pruebas visuales y funcionales en dispositivo Android real, incluido el cierre/limpieza de Sombra, persistencia al rotar y comportamiento del escudo.
 - [ ] Medir tamaño final, RAM, consumo y rendimiento en teléfono de gama baja/media.
 
@@ -562,15 +562,14 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 
 ## 10. Bitácora de ANK Shadow
 
-| 22-12-2026 | ANK Shadow 0.2.0 | Marcadores e historial local persistentes del perfil Normal; modo Sombra sin escritura de historial; 7 pruebas nuevas | [x] CI 51199218909 aprobado; ambos APK compilados y ZIP íntegro/verificado. Prueba física pendiente |
-
 | Fecha | Versión/rama | Trabajo | Estado |
 |---|---|---|---|
+| 22-12-2026 | 0.3.0 | Descargas normales con DownloadManager, limpieza/saneado de nombres y lista local reciente; descargas desactivadas en Sombra | [~] Código añadido; CI y prueba de descarga real pendientes |
+| 22-12-2026 | 0.2.0 | Marcadores e historial local persistentes del perfil Normal; modo Sombra sin escritura de historial; 7 pruebas nuevas | [x] CI 51199218909 aprobado; ambos APK compilados y ZIP íntegro/verificado. Prueba física pendiente |
 | 22-12-2026 | 0.1.0 / `feature/ank-shadow-foundation` | Módulo independiente, Compose/WebView, cinco buscadores, perfiles Normal/Sombra y primera base funcional | [x] Run 51063412155: pruebas JVM y APKs de la base inicial verificados. Prueba física pendiente |
 | 22-12-2026 | commit `8f8ca76a` → corrección `8ff8192` | Escudo por dominios con lista StevenBlack MIT, reglas offline, actualización manual, interruptor/contador; tests nuevos; restauración URL y conservación de sesión Sombra al rotar | [~] Primer CI detectó import y padding inválidos; corregidos en `8ff8192`. Validación del commit posterior pendiente |
 | 22-12-2026 | CI de ANK Shadow | Evitar compilaciones duplicadas por cada push de la rama y por el evento PR; la rama feature se valida mediante el workflow del PR, main conserva el build por push | [x] Run 51066233649 aprobado; artefacto publicado y verificado |
-| 22-12-2026 | ANK Shadow — pestañas | Añadir apertura, selección y cierre de hasta 8 pestañas; persistir URL/selección y aislar la pila de atrás al cambiar | [x] CI 51196563704 aprobado tras corregir el ámbito de `Saver.save` en `d7bcb216`; pruebas JVM y compilación de ambos APK completadas. Prueba física y validación de páginas vivas/historial independiente pendientes |
-
+| 22-12-2026 | ANK Shadow — pestañas | Añadir apertura, selección y cierre de hasta 8 pestañas; persistir la URL por pestaña y aislar la pila de atrás al cambiar | [x] CI 51196563704 aprobado tras corregir el ámbito de `Saver.save` en `d7bcb216`; pruebas JVM y compilación de ambos APK completadas. Prueba física y validación de páginas vivas/historial independiente pendientes |
 
 ### Evidencia de compilación y artefactos (22-12-2026)
 

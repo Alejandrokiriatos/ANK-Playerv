@@ -47,6 +47,32 @@ class BrowserLibraryStateTest {
         val expected = BrowserLibraryState().recordVisit("https://valid.example", "Valid", 7L)
         assertEquals(expected, BrowserLibraryCodec.decode(BrowserLibraryCodec.encode(expected) + "\nH|%%%|broken|NaN"))
     }
+    @Test fun downloadHistoryIsBoundedAndDeduplicatedByDownloadId() {
+        val first = BrowserDownloadEntry(1L, "https://example.com/file", "file.pdf", 10L)
+        val replacement = first.copy(fileName = "updated.pdf", startedAt = 20L)
+        val state = BrowserLibraryState().recordDownload(first).recordDownload(replacement)
+        assertEquals(1, state.downloads.size)
+        assertEquals("updated.pdf", state.downloads.single().fileName)
+        val many = (1..120).fold(state) { current, id ->
+            current.recordDownload(BrowserDownloadEntry(id.toLong() + 1L, "https://example.com/$id", "$id.bin", id.toLong()))
+        }
+        assertEquals(BrowserLibraryState.MAX_DOWNLOADS, many.downloads.size)
+    }
+    @Test fun codecRoundTripsDownloadRecordsAndClearDoesNotTouchOtherLists() {
+        val state = BrowserLibraryState().addBookmark("https://example.com", "Example")
+            .recordVisit("https://example.com", "Example", 1L)
+            .recordDownload(BrowserDownloadEntry(42L, "https://example.com/file.pdf", "file.pdf", 99L))
+        val restored = BrowserLibraryCodec.decode(BrowserLibraryCodec.encode(state))
+        assertEquals(state, restored)
+        assertTrue(restored.clearDownloads().downloads.isEmpty())
+        assertEquals(state.bookmarks, restored.clearDownloads().bookmarks)
+        assertEquals(state.history, restored.clearDownloads().history)
+    }
+    @Test fun downloadFilenameSanitizerRemovesPathAndUnsafeCharacters() {
+        assertEquals("report_.pdf", BrowserDownloadFilename.sanitize("../private\\report?.pdf"))
+        assertEquals("ank-download", BrowserDownloadFilename.sanitize("..."))
+        assertEquals("file (1).zip", BrowserDownloadFilename.uniqueName("file.zip") { it == "file.zip" })
+    }
     @Test fun historyCanBeClearedWithoutRemovingBookmarks() {
         val state = BrowserLibraryState().addBookmark("https://example.com", "Example")
             .recordVisit("https://example.com", "Example", 1L)

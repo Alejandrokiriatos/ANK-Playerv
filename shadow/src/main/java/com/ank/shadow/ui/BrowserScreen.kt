@@ -1,7 +1,10 @@
 package com.ank.shadow.ui
 
 import android.app.Activity
+import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
@@ -14,7 +17,11 @@ import android.webkit.WebViewClient
 import android.webkit.WebViewDatabase
 import android.graphics.Color as AndroidColor
 import android.os.Build
+import android.os.Environment
 import android.view.View
+import android.webkit.URLUtil
+import android.widget.Toast
+import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -52,6 +59,8 @@ import com.ank.shadow.browser.BrowserBookmark
 import com.ank.shadow.browser.BrowserHistoryEntry
 import com.ank.shadow.browser.BrowserLibraryState
 import com.ank.shadow.browser.BrowserLibraryStore
+import com.ank.shadow.browser.BrowserDownloadEntry
+import com.ank.shadow.browser.BrowserDownloadFilename
 import com.ank.shadow.browser.HostBlocklistRepository
 import com.ank.shadow.browser.SearchProvider
 
@@ -398,6 +407,9 @@ fun BrowserScreen(
             TextButton(onClick = { libraryDialog = "history" }, enabled = !isShadow) {
                 Text("HISTORIAL ${libraryState.history.size}", color = AnkBlue, fontWeight = FontWeight.Bold, fontSize = 10.sp)
             }
+            TextButton(onClick = { libraryDialog = "downloads" }, enabled = !isShadow) {
+                Text("DESCARGAS ${libraryState.downloads.size}", color = AnkBlue, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+            }
         }
 
         Box(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) {
@@ -484,6 +496,41 @@ fun BrowserScreen(
                             }
                         }
 
+                        setDownloadListener { rawUrl, userAgent, contentDisposition, mimeType, _ ->
+                            if (isShadow) {
+                                Toast.makeText(viewContext, "Descargas desactivadas en modo Sombra.", Toast.LENGTH_SHORT).show()
+                            } else {
+                                val downloadUrl = rawUrl.orEmpty()
+                                val downloadUri = runCatching { Uri.parse(downloadUrl) }.getOrNull()
+                                val scheme = downloadUri?.scheme?.lowercase()
+                                if (downloadUri == null || (scheme != "http" && scheme != "https")) {
+                                    Toast.makeText(viewContext, "Esta dirección de descarga no es compatible.", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    runCatching {
+                                        val manager = viewContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                        val guessedName = URLUtil.guessFileName(downloadUrl, contentDisposition, mimeType)
+                                        val downloadsDirectory = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                                        val fileName = BrowserDownloadFilename.uniqueName(guessedName) {
+                                            File(downloadsDirectory, it).exists()
+                                        }
+                                        val request = DownloadManager.Request(downloadUri)
+                                            .setTitle(fileName)
+                                            .setDescription("Descargando desde ANK Shadow")
+                                            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                            .setAllowedOverRoaming(false)
+                                            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                                        mimeType?.takeIf { it.isNotBlank() }?.let { request.setMimeType(it) }
+                                        userAgent?.takeIf { it.isNotBlank() }?.let { request.addRequestHeader("User-Agent", it) }
+                                        request.allowScanningByMediaScanner()
+                                        val downloadId = manager.enqueue(request)
+                                        persistLibrary(libraryState.recordDownload(BrowserDownloadEntry(downloadId, downloadUrl, fileName, System.currentTimeMillis())))
+                                        Toast.makeText(viewContext, "Descarga en cola: $fileName", Toast.LENGTH_LONG).show()
+                                    }.onFailure {
+                                        Toast.makeText(viewContext, "No se pudo iniciar la descarga.", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
+                        }
                         webChromeClient = object : WebChromeClient() {
                             override fun onReceivedTitle(view: WebView?, title: String?) {
                                 pageTitle = title.orEmpty()
@@ -573,10 +620,17 @@ fun BrowserScreen(
                 showHistory = libraryDialog == "history",
                 bookmarks = libraryState.bookmarks,
                 history = libraryState.history,
+                downloads = libraryState.downloads,
+                showDownloads = libraryDialog == "downloads",
                 onDismiss = { libraryDialog = "none" },
                 onOpen = { url -> libraryDialog = "none"; navigate(url) },
                 onRemoveBookmark = { url -> persistLibrary(libraryState.removeBookmark(url)) },
-                onClearHistory = { persistLibrary(libraryState.clearHistory()) }
+                onClearHistory = { persistLibrary(libraryState.clearHistory()) },
+                onClearDownloads = { persistLibrary(libraryState.clearDownloads()) },
+                onOpenDownloads = {
+                    runCatching { context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) }
+                        .onFailure { Toast.makeText(context, "Abre la carpeta Descargas del teléfono.", Toast.LENGTH_SHORT).show() }
+                }
             )
         }
     }
@@ -706,20 +760,38 @@ private fun BrowserLibraryDialog(
     showHistory: Boolean,
     bookmarks: List<BrowserBookmark>,
     history: List<BrowserHistoryEntry>,
+    downloads: List<BrowserDownloadEntry>,
+    showDownloads: Boolean,
     onDismiss: () -> Unit,
     onOpen: (String) -> Unit,
     onRemoveBookmark: (String) -> Unit,
-    onClearHistory: () -> Unit
+    onClearHistory: () -> Unit,
+    onClearDownloads: () -> Unit,
+    onOpenDownloads: () -> Unit
 ) {
     val dateFormatter = remember { SimpleDateFormat("dd MMM · HH:mm", Locale.getDefault()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (showHistory) "Historial" else "Marcadores") },
+        title = { Text(when { showDownloads -> "Descargas"; showHistory -> "Historial"; else -> "Marcadores" }) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 410.dp).verticalScroll(rememberScrollState())) {
-                if (showHistory && history.isEmpty()) {
+                if (showDownloads && downloads.isEmpty()) {
+                    Text("Todavía no has iniciado descargas desde el perfil Normal.", color = AnkMuted, fontSize = 13.sp)
+                } else if (showDownloads) {
+                    downloads.forEach { entry ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(entry.fileName, color = AnkInk, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+                                Text(entry.url, color = AnkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 10.sp)
+                                Text(dateFormatter.format(Date(entry.startedAt)), color = AnkMuted, fontSize = 9.sp)
+                            }
+                        }
+                        HorizontalDivider(color = AnkCanvas)
+                    }
+                    Text("El progreso y la finalización se muestran en las notificaciones y en Descargas de Android.", color = AnkMuted, fontSize = 10.sp)
+                } else if (showHistory && history.isEmpty()) {
                     Text("Todavía no hay páginas visitadas en el perfil Normal.", color = AnkMuted, fontSize = 13.sp)
-                } else if (!showHistory && bookmarks.isEmpty()) {
+                } else if (!showHistory && !showDownloads && bookmarks.isEmpty()) {
                     Text("Guarda una página con ☆ GUARDAR para encontrarla aquí.", color = AnkMuted, fontSize = 13.sp)
                 } else if (showHistory) {
                     history.forEach { entry ->
@@ -750,7 +822,14 @@ private fun BrowserLibraryDialog(
         },
         confirmButton = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (showHistory && history.isNotEmpty()) TextButton(onClick = onClearHistory) {
+                if (showDownloads) {
+                    if (downloads.isNotEmpty()) TextButton(onClick = onClearDownloads) {
+                        Text("LIMPIAR LISTA", color = AnkRed, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    }
+                    TextButton(onClick = onOpenDownloads) {
+                        Text("VER DESCARGAS", color = AnkBlue, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    }
+                } else if (showHistory && history.isNotEmpty()) TextButton(onClick = onClearHistory) {
                     Text("BORRAR", color = AnkRed, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                 }
                 TextButton(onClick = onDismiss) { Text("CERRAR", color = AnkBlue, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
