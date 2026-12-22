@@ -212,7 +212,7 @@ fun BrowserScreen(
                             allowFileAccess = false
                             allowContentAccess = false
                             javaScriptCanOpenWindowsAutomatically = false
-                            supportMultipleWindows = false
+                            setSupportMultipleWindows(false)
                             mediaPlaybackRequiresUserGesture = true
                             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                             cacheMode = WebSettings.LOAD_DEFAULT
