@@ -415,8 +415,8 @@ fun BrowserScreen(
         Box(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
-                factory = { viewContext ->
-                    WebView(viewContext).apply {
+                factory = { context ->
+                    WebView(context).apply {
                         setBackgroundColor(AndroidColor.WHITE)
                         overScrollMode = View.OVER_SCROLL_NEVER
                         isVerticalScrollBarEnabled = false
@@ -498,16 +498,16 @@ fun BrowserScreen(
 
                         setDownloadListener { rawUrl, userAgent, contentDisposition, mimeType, _ ->
                             if (isShadow) {
-                                Toast.makeText(viewContext, "Descargas desactivadas en modo Sombra.", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Descargas desactivadas en modo Sombra.", Toast.LENGTH_SHORT).show()
                             } else {
                                 val downloadUrl = rawUrl.orEmpty()
                                 val downloadUri = runCatching { Uri.parse(downloadUrl) }.getOrNull()
                                 val scheme = downloadUri?.scheme?.lowercase()
                                 if (downloadUri == null || (scheme != "http" && scheme != "https")) {
-                                    Toast.makeText(viewContext, "Esta dirección de descarga no es compatible.", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Esta dirección de descarga no es compatible.", Toast.LENGTH_SHORT).show()
                                 } else {
                                     runCatching {
-                                        val manager = viewContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
                                         val guessedName = URLUtil.guessFileName(downloadUrl, contentDisposition, mimeType)
                                         val downloadsDirectory = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                                         val fileName = BrowserDownloadFilename.uniqueName(guessedName) {
@@ -524,9 +524,9 @@ fun BrowserScreen(
                                         request.allowScanningByMediaScanner()
                                         val downloadId = manager.enqueue(request)
                                         persistLibrary(libraryState.recordDownload(BrowserDownloadEntry(downloadId, downloadUrl, fileName, System.currentTimeMillis())))
-                                        Toast.makeText(viewContext, "Descarga en cola: $fileName", Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, "Descarga en cola: $fileName", Toast.LENGTH_LONG).show()
                                     }.onFailure {
-                                        Toast.makeText(viewContext, "No se pudo iniciar la descarga.", Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, "No se pudo iniciar la descarga.", Toast.LENGTH_LONG).show()
                                     }
                                 }
                             }
