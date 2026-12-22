@@ -44,6 +44,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import androidx.compose.ui.viewinterop.AndroidView
 import com.ank.shadow.browser.BrowserAddressResolver
+import com.ank.shadow.browser.HostBlocklistRepository
 import com.ank.shadow.browser.SearchProvider
 
 @Composable
@@ -252,7 +253,7 @@ fun BrowserScreen(
         }
         Text(
             blocklistMessage,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 2.dp),
             color = AnkMuted,
             fontSize = 9.sp
         )
