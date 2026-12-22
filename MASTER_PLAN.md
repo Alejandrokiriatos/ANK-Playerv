@@ -548,7 +548,7 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 - [x] Implementar perfil Sombra en proceso y directorio de datos WebView separados, con limpieza de cookies, caché y almacenamiento web al cerrar y al iniciar otra sesión.
 - [x] Desactivar cookies de terceros; restringir acceso a archivos/contenido local y contenido mixto; mantener Safe Browsing activo cuando el sistema lo soporte.
 - [x] Añadir pruebas unitarias del resolvedor de direcciones y la codificación de búsquedas.
-- [~] Workflow CI ampliado para probar y compilar ambos APK; pendiente resultado de la primera ejecución en esta rama.
+- [x] Workflow CI ampliado para probar ambos módulos y compilar los dos APK debug; GitHub Actions Run 51063412155 completó las pruebas JVM y `assembleDebug` con éxito.
 - [ ] Bloqueador mantenible de anuncios y rastreadores con listas revisadas, reglas de actualización y pruebas de compatibilidad.
 - [ ] Pestañas múltiples, marcadores, historial configurable, descargas y permisos web explícitos.
 - [ ] Pruebas visuales y funcionales en dispositivo Android real, incluido el cierre/limpieza de Sombra.
@@ -556,10 +556,19 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 
 **Límites declarados:** el bloqueo avanzado de anuncios/rastreadores todavía no está implementado. Sombra elimina datos del perfil WebView al cerrar y al volver a abrir; no garantiza borrado forense del almacenamiento físico ni anonimato frente a IP, fingerprinting o vigilancia de red.
 
-**Estado:** primera base de código añadida en `feature/ank-shadow-foundation`; compilación CI y pruebas físicas todavía no verificadas.
+**Estado:** primera base de código añadida en `feature/ank-shadow-foundation`; CI aprobado y APK debug descargados/verificados. La validación en teléfono físico sigue pendiente.
 
 ## 10. Bitácora de ANK Shadow
 
 | Fecha | Versión/rama | Trabajo | Estado |
 |---|---|---|---|
-| 22-12-2026 | 0.1.0 / `feature/ank-shadow-foundation` | Módulo Android independiente, interfaz Compose, WebView, cinco buscadores, perfiles Normal/Sombra, limpieza del perfil privado y pruebas unitarias iniciales | [~] Código integrado; CI y prueba física pendientes |
+| 22-12-2026 | 0.1.0 / `feature/ank-shadow-foundation` | Módulo Android independiente, interfaz Compose, WebView, cinco buscadores, perfiles Normal/Sombra, limpieza del perfil privado y pruebas unitarias iniciales | [x] Run 51063412155: pruebas JVM y ambos APK compilados; APK Shadow 28,191,209 bytes verificado. Prueba física pendiente |
+
+
+### Evidencia de compilación y artefactos (22-12-2026)
+
+- GitHub Actions: [Run 51063412155 — pruebas y compilación](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/51063412155) — [x] finalizado correctamente.
+- Artefacto: `ank-android-debug-apks` (24,679,064 bytes), SHA-256 ZIP `7a8ec914d9c350e05db0df19dc08699c5fec235b32d7def84850a8fafed2b215`.
+- ANK Shadow debug APK: 28,191,209 bytes; SHA-256 `48d68315d8f99d72271b0d148523c5942306a13df417727805127c6714bc386e`.
+- ANK Player debug APK: 15,497,588 bytes; SHA-256 `013c0f176310b6e7c4587310c8427b2cbaada1f8e962df5b4189e2395a99b473`.
+- Ambos APK se extrajeron del ZIP sin errores. No se ha probado instalación ni navegación en un dispositivo físico.
