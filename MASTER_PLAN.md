@@ -564,6 +564,7 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 
 | Fecha | Versión/rama | Trabajo | Estado |
 |---|---|---|---|
+| 22-12-2026 | 0.3.1 | Corregir primera pantalla: WebView invisible mientras se muestra la portada Compose, visible al navegar; evita que el WebView vacío tape el inicio | [~] Corrección añadida tras captura real; CI y repetición en el Tecno pendientes |
 | 22-12-2026 | 0.3.0 | Descargas normales con DownloadManager, limpieza/saneado de nombres y lista local reciente; descargas desactivadas en Sombra | [~] Código añadido; CI y prueba de descarga real pendientes |
 | 22-12-2026 | 0.2.0 | Marcadores e historial local persistentes del perfil Normal; modo Sombra sin escritura de historial; 7 pruebas nuevas | [x] CI 51199218909 aprobado; ambos APK compilados y ZIP íntegro/verificado. Prueba física pendiente |
 | 22-12-2026 | 0.1.0 / `feature/ank-shadow-foundation` | Módulo independiente, Compose/WebView, cinco buscadores, perfiles Normal/Sombra y primera base funcional | [x] Run 51063412155: pruebas JVM y APKs de la base inicial verificados. Prueba física pendiente |
