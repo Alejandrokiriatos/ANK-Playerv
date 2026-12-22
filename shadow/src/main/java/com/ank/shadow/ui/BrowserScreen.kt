@@ -415,8 +415,12 @@ fun BrowserScreen(
         Box(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
+                // Keep the blank WebView from painting over the Compose home screen on first launch.
+                // It becomes visible as soon as a URL is opened.
+                
                 factory = { context ->
                     WebView(context).apply {
+                        visibility = if (showHome) View.INVISIBLE else View.VISIBLE
                         setBackgroundColor(AndroidColor.WHITE)
                         overScrollMode = View.OVER_SCROLL_NEVER
                         isVerticalScrollBarEnabled = false
@@ -563,7 +567,10 @@ fun BrowserScreen(
                         loadUrl(currentUrl.takeIf { it.isNotBlank() } ?: "about:blank")
                     }
                 },
-                update = { view -> if (webRef.value !== view) webRef.value = view }
+                update = { view ->
+                    view.visibility = if (showHome) View.INVISIBLE else View.VISIBLE
+                    if (webRef.value !== view) webRef.value = view
+                }
             )
 
             if (showHome) {
