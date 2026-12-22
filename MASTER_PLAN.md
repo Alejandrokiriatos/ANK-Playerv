@@ -565,6 +565,7 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 | 22-12-2026 | 0.1.0 / `feature/ank-shadow-foundation` | Módulo independiente, Compose/WebView, cinco buscadores, perfiles Normal/Sombra y primera base funcional | [x] Run 51063412155: pruebas JVM y APKs de la base inicial verificados. Prueba física pendiente |
 | 22-12-2026 | commit `8f8ca76a` → corrección `8ff8192` | Escudo por dominios con lista StevenBlack MIT, reglas offline, actualización manual, interruptor/contador; tests nuevos; restauración URL y conservación de sesión Sombra al rotar | [~] Primer CI detectó import y padding inválidos; corregidos en `8ff8192`. Validación del commit posterior pendiente |
 | 22-12-2026 | CI de ANK Shadow | Evitar compilaciones duplicadas por cada push de la rama y por el evento PR; la rama feature se valida mediante el workflow del PR, main conserva el build por push | [x] Run 51066233649 aprobado; artefacto publicado y verificado |
+| 22-12-2026 | ANK Shadow — pestañas | Añadir apertura, selección y cierre de hasta 8 pestañas; cada una conserva su última URL, con recarga al cambiar de pestaña | [~] Código en commits `4f451ee` y `0c64340`; falta CI y prueba física |
 
 
 ### Evidencia de compilación y artefactos (22-12-2026)
@@ -575,4 +576,4 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 - ANK Shadow debug APK actualizado: 28,225,025 bytes; SHA-256 `040e729b7922ccbd5bcf023e1453d09874c3a872df6c51d6f843d1d267c08e2d`.
 - ANK Player debug APK actualizado: 15,497,587 bytes; SHA-256 `96b4d1c3da3e44bfc34352499699f04f210b5fc509b76e24611e9d519fcd6dc0`.
 - Ambos APK se extrajeron del ZIP sin errores; se comprobó la estructura ZIP de cada APK. No se ha probado instalación ni navegación en un dispositivo físico.
-- La interfaz de pestañas básica se añadió en el commit `4f451ee8cf0389918ba5e2505f534e1b761608b4`; su validación de CI está pendiente.
+- La interfaz de pestañas básica se añadió en el commit `4f451ee8cf0389918ba5e2505f534e1b761608b4` y se corrigió el cierre de la pestaña activa en `0c6434009091bed95f7ecdcd67850d157f54466c`. La validación CI del código de pestañas está pendiente; el APK verificado arriba corresponde al commit anterior `607161a` y todavía no incluye esta interfaz.
