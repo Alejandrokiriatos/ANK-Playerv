@@ -18,6 +18,12 @@ class BrowserAddressResolverTest {
     @Test fun specialCharactersAreEncoded() {
         assertEquals("https://www.google.com/search?q=rock+%26+roll", BrowserAddressResolver.resolve("rock & roll", SearchProvider.GOOGLE))
     }
+    @Test fun unsupportedSchemesAreTreatedAsSearchText() {
+        assertEquals(
+            "https://www.google.com/search?q=javascript%3A%2F%2Falert%281%29",
+            BrowserAddressResolver.resolve("javascript://alert(1)", SearchProvider.GOOGLE)
+        )
+    }
     @Test fun blankInputDoesNothing() {
         assertNull(BrowserAddressResolver.resolve("   ", SearchProvider.GOOGLE))
     }
