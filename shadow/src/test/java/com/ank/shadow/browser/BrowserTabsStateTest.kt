@@ -88,7 +88,9 @@ class BrowserTabsStateTest {
             override fun canBeSaved(value: Any): Boolean = true
         }
 
-        val saved = with(saverScope) { BrowserTabsState.Saver.save(state) }
+        val saved = with(BrowserTabsState.Saver) {
+            with(saverScope) { save(state) }
+        }!!
         val restored = BrowserTabsState.Saver.restore(saved)!!
 
         assertEquals(state, restored)
