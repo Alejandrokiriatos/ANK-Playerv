@@ -20,15 +20,16 @@ class ShadowActivity : ComponentActivity() {
         WebStorage.getInstance().deleteAllData()
         CookieManager.getInstance().removeAllCookies {
             CookieManager.getInstance().flush()
-        }
-
-        setContent {
-            ANKShadowTheme {
-                BrowserScreen(
-                    isShadow = true,
-                    onOpenShadow = {},
-                    onCloseShadow = { finish() }
-                )
+            runOnUiThread {
+                setContent {
+                    ANKShadowTheme {
+                        BrowserScreen(
+                            isShadow = true,
+                            onOpenShadow = {},
+                            onCloseShadow = { finish() }
+                        )
+                    }
+                }
             }
         }
     }
