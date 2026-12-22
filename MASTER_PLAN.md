@@ -550,7 +550,9 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 - [x] Añadir pruebas unitarias del resolvedor de direcciones y la codificación de búsquedas.
 - [x] Workflow CI ampliado para probar ambos módulos y compilar los dos APK debug; GitHub Actions Run 51063412155 completó las pruebas JVM y `assembleDebug` con éxito.
 - [~] Escudo inicial de anuncios/rastreadores por dominio integrado en WebView: reglas locales sin conexión, interruptor activo por defecto, contador de solicitudes bloqueadas y actualización manual de la lista StevenBlack (MIT). Añadidos parser y tests; falta validar compilación, compatibilidad de sitios y rendimiento en dispositivo.
-- [~] Pestañas múltiples básicas: abrir hasta 8, cambiar entre pestañas, cerrar y conservar la URL de cada una mediante estado restaurable. La implementación usa un único WebView; al cambiar se vuelve a cargar la URL y se limpia la pila de atrás para no mezclar navegación entre pestañas. No conserva páginas vivas ni historial independiente. Tests JVM cubren límite, selección, cierre y serialización/restauración. Marcadores, historial independiente, descargas y permisos web explícitos siguen pendientes.
+- [~] Pestañas múltiples básicas: abrir hasta 8, cambiar entre pestañas, cerrar y conservar la URL de cada una mediante estado restaurable. La implementación usa un único WebView; al cambiar se vuelve a cargar la URL y se limpia la pila de atrás para no mezclar navegación entre pestañas. No conserva páginas vivas ni historial independiente por pestaña. Tests JVM cubren límite, selección, cierre y serialización/restauración. Descargas y permisos web explícitos siguen pendientes.
+- [x] Marcadores e historial local persistentes en el perfil Normal, con límite de 200 entradas cada uno, apertura desde las listas, eliminación individual de marcadores y borrado del historial. El modo Sombra no consulta ni escribe esta biblioteca.
+- [ ] Descargas web mediante DownloadManager y registro visual de descargas.
 - [ ] Pruebas visuales y funcionales en dispositivo Android real, incluido el cierre/limpieza de Sombra, persistencia al rotar y comportamiento del escudo.
 - [ ] Medir tamaño final, RAM, consumo y rendimiento en teléfono de gama baja/media.
 
@@ -559,6 +561,8 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 **Estado:** la base, el escudo por dominios y la restauración de página/rotación cuentan con CI aprobado. El run 51066233649 (commit `607161a9fa460da0f1baf553de8dc000a18fe306`) ejecutó pruebas JVM, compiló ambos APK y publicó el artefacto. El ZIP y ambos APK se descargaron y verificaron; la prueba física en Android sigue pendiente.
 
 ## 10. Bitácora de ANK Shadow
+
+| 22-12-2026 | ANK Shadow 0.2.0 | Marcadores e historial local persistentes del perfil Normal; modo Sombra sin escritura de historial; pruebas de codec, deduplicación, límites y limpieza | [~] Código añadido; CI y artefacto de esta iteración pendientes |
 
 | Fecha | Versión/rama | Trabajo | Estado |
 |---|---|---|---|

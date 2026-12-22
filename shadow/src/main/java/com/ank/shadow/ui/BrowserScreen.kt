@@ -40,11 +40,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.ByteArrayInputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import androidx.compose.ui.viewinterop.AndroidView
 import com.ank.shadow.browser.BrowserAddressResolver
 import com.ank.shadow.browser.BrowserTabsState
+import com.ank.shadow.browser.BrowserBookmark
+import com.ank.shadow.browser.BrowserHistoryEntry
+import com.ank.shadow.browser.BrowserLibraryState
+import com.ank.shadow.browser.BrowserLibraryStore
 import com.ank.shadow.browser.HostBlocklistRepository
 import com.ank.shadow.browser.SearchProvider
 
@@ -88,6 +95,28 @@ fun BrowserScreen(
     var blocklistMessage by remember {
         mutableStateOf("Lista local · StevenBlack (MIT)")
     }
+    val libraryStore = remember { BrowserLibraryStore(context.applicationContext) }
+    var libraryState by remember(isShadow) { mutableStateOf(if (isShadow) BrowserLibraryState() else libraryStore.load()) }
+    var libraryDialog by rememberSaveable { mutableStateOf("none") }
+    var pageTitle by rememberSaveable { mutableStateOf("") }
+
+    fun persistLibrary(updated: BrowserLibraryState) {
+        libraryState = updated
+        if (!isShadow) libraryStore.save(updated)
+    }
+    fun recordVisit(url: String, title: String) {
+        if (isShadow) return
+        val normalized = url.trim()
+        if (normalized.startsWith("https://", true) || normalized.startsWith("http://", true)) {
+            persistLibrary(libraryState.recordVisit(normalized, title, System.currentTimeMillis()))
+        }
+    }
+    fun toggleCurrentBookmark() {
+        if (isShadow || currentUrl.isBlank()) return
+        val updated = if (libraryState.isBookmarked(currentUrl)) libraryState.removeBookmark(currentUrl)
+        else libraryState.addBookmark(currentUrl, pageTitle.ifBlank { currentUrl.substringAfter("://").substringBefore('/') })
+        persistLibrary(updated)
+    }
 
     fun updateBlocklist() {
         if (updatingBlocklist) return
@@ -112,6 +141,7 @@ fun BrowserScreen(
         val target = BrowserAddressResolver.resolve(value, provider) ?: return
         address = target
         currentUrl = target
+        pageTitle = ""
         tabsState = tabsState.updateActiveUrl(target)
         pageError = null
         showHome = false
@@ -132,6 +162,7 @@ fun BrowserScreen(
         tabsState = updated
         address = ""
         currentUrl = ""
+        pageTitle = ""
         pageError = null
         loading = false
         progress = 0
@@ -148,6 +179,7 @@ fun BrowserScreen(
         val url = tabsState.activeTab.url
         currentUrl = url
         address = url
+        pageTitle = ""
         showHome = url.isBlank()
         pageError = null
         loading = false
@@ -166,6 +198,7 @@ fun BrowserScreen(
             val url = tabsState.activeTab.url
             currentUrl = url
             address = url
+            pageTitle = ""
             showHome = url.isBlank()
             pageError = null
             loading = false
@@ -179,6 +212,7 @@ fun BrowserScreen(
     fun goHome() {
         address = ""
         currentUrl = ""
+        pageTitle = ""
         tabsState = tabsState.updateActiveUrl("")
         pageError = null
         loading = false
@@ -351,7 +385,22 @@ fun BrowserScreen(
             fontSize = 9.sp
         )
 
-        Box(Modifier.weight(1f).fillMaxWidth().padding(top = 9.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = { toggleCurrentBookmark() }, enabled = !isShadow && currentUrl.isNotBlank()) {
+                Text(if (libraryState.isBookmarked(currentUrl)) "★ QUITAR" else "☆ GUARDAR", color = AnkRed, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+            }
+            TextButton(onClick = { libraryDialog = "bookmarks" }, enabled = !isShadow) {
+                Text("MARCADORES ${libraryState.bookmarks.size}", color = AnkBlue, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+            }
+            TextButton(onClick = { libraryDialog = "history" }, enabled = !isShadow) {
+                Text("HISTORIAL ${libraryState.history.size}", color = AnkBlue, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+            }
+        }
+
+        Box(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { viewContext ->
@@ -403,6 +452,7 @@ fun BrowserScreen(
                                 super.onPageStarted(view, url, favicon)
                                 if (!url.isNullOrBlank() && url != "about:blank") {
                                     currentUrl = url
+                                    pageTitle = ""
                                     tabsState = tabsState.updateActiveUrl(url)
                                     address = url
                                     showHome = false
@@ -418,8 +468,10 @@ fun BrowserScreen(
                                 progress = 100
                                 blockedCount = blockedRequests.get()
                                 currentUrl = view?.url?.takeIf { it != "about:blank" }.orEmpty()
+                                pageTitle = view?.title.orEmpty()
                                 tabsState = tabsState.updateActiveUrl(currentUrl)
                                 address = currentUrl
+                                if (currentUrl.isNotBlank()) recordVisit(currentUrl, pageTitle)
                                 refreshNavigation(this@apply)
                             }
 
@@ -433,6 +485,14 @@ fun BrowserScreen(
                         }
 
                         webChromeClient = object : WebChromeClient() {
+                            override fun onReceivedTitle(view: WebView?, title: String?) {
+                                pageTitle = title.orEmpty()
+                                view?.url?.let { loadedUrl ->
+                                    if (loadedUrl.isNotBlank() && loadedUrl != "about:blank") recordVisit(loadedUrl, pageTitle)
+                                }
+                                super.onReceivedTitle(view, title)
+                            }
+
                             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                 progress = newProgress.coerceIn(0, 100)
                                 loading = newProgress < 100
@@ -508,6 +568,17 @@ fun BrowserScreen(
             onHome = { goHome() },
             onReload = { webRef.value?.reload() }
         )
+        if (libraryDialog != "none") {
+            BrowserLibraryDialog(
+                showHistory = libraryDialog == "history",
+                bookmarks = libraryState.bookmarks,
+                history = libraryState.history,
+                onDismiss = { libraryDialog = "none" },
+                onOpen = { url -> libraryDialog = "none"; navigate(url) },
+                onRemoveBookmark = { url -> persistLibrary(libraryState.removeBookmark(url)) },
+                onClearHistory = { persistLibrary(libraryState.clearHistory()) }
+            )
+        }
     }
 }
 
@@ -567,7 +638,7 @@ private fun HomeLanding(
                     if (isShadow) {
                         "Este perfil WebView está separado del modo Normal. Al cerrar se eliminan cookies, caché y almacenamiento web de este perfil."
                     } else {
-                        "Conserva las cookies de los sitios para no iniciar sesión cada vez. La app no guarda todavía un historial propio."
+                        "Conserva las cookies de los sitios para no iniciar sesión cada vez. El historial y los marcadores se guardan localmente; el modo Sombra no registra tus visitas."
                     },
                     color = AnkMuted,
                     fontSize = 12.sp,
@@ -628,6 +699,64 @@ private fun ControlButton(symbol: String, label: String, enabled: Boolean, onCli
             Text(label, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.35.sp)
         }
     }
+}
+
+@Composable
+private fun BrowserLibraryDialog(
+    showHistory: Boolean,
+    bookmarks: List<BrowserBookmark>,
+    history: List<BrowserHistoryEntry>,
+    onDismiss: () -> Unit,
+    onOpen: (String) -> Unit,
+    onRemoveBookmark: (String) -> Unit,
+    onClearHistory: () -> Unit
+) {
+    val dateFormatter = remember { SimpleDateFormat("dd MMM · HH:mm", Locale.getDefault()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (showHistory) "Historial" else "Marcadores") },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 410.dp).verticalScroll(rememberScrollState())) {
+                if (showHistory && history.isEmpty()) {
+                    Text("Todavía no hay páginas visitadas en el perfil Normal.", color = AnkMuted, fontSize = 13.sp)
+                } else if (!showHistory && bookmarks.isEmpty()) {
+                    Text("Guarda una página con ☆ GUARDAR para encontrarla aquí.", color = AnkMuted, fontSize = 13.sp)
+                } else if (showHistory) {
+                    history.forEach { entry ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(entry.title, color = AnkInk, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+                                Text(entry.url, color = AnkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 10.sp)
+                                Text(dateFormatter.format(Date(entry.visitedAt)), color = AnkMuted, fontSize = 9.sp)
+                            }
+                            TextButton(onClick = { onOpen(entry.url) }) { Text("ABRIR", color = AnkBlue, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
+                        }
+                        HorizontalDivider(color = AnkCanvas)
+                    }
+                } else {
+                    bookmarks.forEach { bookmark ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(bookmark.title, color = AnkInk, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+                                Text(bookmark.url, color = AnkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 10.sp)
+                            }
+                            TextButton(onClick = { onOpen(bookmark.url) }) { Text("ABRIR", color = AnkBlue, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
+                            TextButton(onClick = { onRemoveBookmark(bookmark.url) }) { Text("×", color = AnkRed, fontSize = 18.sp) }
+                        }
+                        HorizontalDivider(color = AnkCanvas)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (showHistory && history.isNotEmpty()) TextButton(onClick = onClearHistory) {
+                    Text("BORRAR", color = AnkRed, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                }
+                TextButton(onClick = onDismiss) { Text("CERRAR", color = AnkBlue, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
+            }
+        }
+    )
 }
 
 private fun clearShadowSession(view: WebView?, context: Context) {
