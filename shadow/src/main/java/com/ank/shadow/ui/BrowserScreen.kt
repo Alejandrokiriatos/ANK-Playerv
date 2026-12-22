@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +39,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import androidx.compose.ui.viewinterop.AndroidView
 import com.ank.shadow.browser.BrowserAddressResolver
 import com.ank.shadow.browser.SearchProvider
@@ -52,19 +56,45 @@ fun BrowserScreen(
     val activity = context as? Activity
     val prefs = remember { context.getSharedPreferences("ank_shadow_preferences", Context.MODE_PRIVATE) }
 
-    var provider by remember {
-        mutableStateOf(SearchProvider.fromId(prefs.getString("search_provider", "google")))
+    var providerId by rememberSaveable {
+        mutableStateOf(prefs.getString("search_provider", "google") ?: "google")
     }
+    val provider = SearchProvider.fromId(providerId)
     var providerMenu by remember { mutableStateOf(false) }
-    var address by remember { mutableStateOf("") }
-    var currentUrl by remember { mutableStateOf("") }
-    var showHome by remember { mutableStateOf(true) }
+    var address by rememberSaveable { mutableStateOf("") }
+    var currentUrl by rememberSaveable { mutableStateOf("") }
+    var showHome by rememberSaveable { mutableStateOf(true) }
     var loading by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var canBack by remember { mutableStateOf(false) }
     var canForward by remember { mutableStateOf(false) }
     var pageError by remember { mutableStateOf<String?>(null) }
     val webRef = remember { mutableStateOf<WebView?>(null) }
+    val blocklist = remember { HostBlocklistRepository(context.applicationContext) }
+    var blockingEnabled by rememberSaveable {
+        mutableStateOf(prefs.getBoolean("ad_block_enabled", true))
+    }
+    val blockingFlag = remember { AtomicBoolean(blockingEnabled) }
+    val blockedRequests = remember { AtomicInteger(0) }
+    var blockedCount by remember { mutableIntStateOf(0) }
+    var updatingBlocklist by remember { mutableStateOf(false) }
+    var blocklistMessage by remember {
+        mutableStateOf("Lista local · StevenBlack (MIT)")
+    }
+
+    fun updateBlocklist() {
+        if (updatingBlocklist) return
+        updatingBlocklist = true
+        blocklistMessage = "Actualizando lista…"
+        blocklist.updateAsync { result ->
+            updatingBlocklist = false
+            if (result.isSuccess) {
+                blocklistMessage = "Lista actualizada correctamente."
+            } else {
+                blocklistMessage = "No se pudo actualizar; se conserva la lista actual."
+            }
+        }
+    }
 
     fun refreshNavigation(view: WebView) {
         canBack = view.canGoBack()
@@ -161,7 +191,7 @@ fun BrowserScreen(
                         DropdownMenuItem(
                             text = { Text(item.label) },
                             onClick = {
-                                provider = item
+                                providerId = item.id
                                 prefs.edit().putString("search_provider", item.id).apply()
                                 providerMenu = false
                             }
@@ -196,6 +226,37 @@ fun BrowserScreen(
             }
         }
 
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Switch(
+                checked = blockingEnabled,
+                onCheckedChange = {
+                    blockingEnabled = it
+                    blockingFlag.set(it)
+                    prefs.edit().putBoolean("ad_block_enabled", it).apply()
+                },
+                modifier = Modifier.height(30.dp)
+            )
+            Text("ESCUDO", color = AnkInk, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.weight(1f))
+            Text(
+                "${blocklist.ruleCount} reglas · $blockedCount bloqueos",
+                color = AnkMuted,
+                fontSize = 9.sp
+            )
+            TextButton(onClick = { updateBlocklist() }, enabled = !updatingBlocklist) {
+                Text(if (updatingBlocklist) "…" else "ACTUALIZAR", color = AnkBlue, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text(
+            blocklistMessage,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, bottom = 2.dp),
+            color = AnkMuted,
+            fontSize = 9.sp
+        )
+
         Box(Modifier.weight(1f).fillMaxWidth().padding(top = 9.dp)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -224,6 +285,26 @@ fun BrowserScreen(
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
 
                         webViewClient = object : WebViewClient() {
+                            override fun shouldInterceptRequest(
+                                view: WebView?,
+                                request: WebResourceRequest
+                            ): android.webkit.WebResourceResponse? {
+                                val host = request.url.host
+                                if (
+                                    blockingFlag.get() &&
+                                    !request.isForMainFrame &&
+                                    blocklist.shouldBlock(host)
+                                ) {
+                                    blockedRequests.incrementAndGet()
+                                    return android.webkit.WebResourceResponse(
+                                        "text/plain",
+                                        "utf-8",
+                                        ByteArrayInputStream(ByteArray(0))
+                                    )
+                                }
+                                return super.shouldInterceptRequest(view, request)
+                            }
+
                             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                                 super.onPageStarted(view, url, favicon)
                                 if (!url.isNullOrBlank() && url != "about:blank") {
@@ -240,6 +321,7 @@ fun BrowserScreen(
                                 super.onPageFinished(view, url)
                                 loading = false
                                 progress = 100
+                                blockedCount = blockedRequests.get()
                                 currentUrl = view?.url?.takeIf { it != "about:blank" }.orEmpty()
                                 address = currentUrl
                                 refreshNavigation(this@apply)
@@ -258,6 +340,7 @@ fun BrowserScreen(
                             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                 progress = newProgress.coerceIn(0, 100)
                                 loading = newProgress < 100
+                                blockedCount = blockedRequests.get()
                                 super.onProgressChanged(view, newProgress)
                             }
 
@@ -274,7 +357,7 @@ fun BrowserScreen(
                         }
 
                         webRef.value = this
-                        loadUrl("about:blank")
+                        loadUrl(currentUrl.takeIf { it.isNotBlank() } ?: "about:blank")
                     }
                 },
                 update = { view -> if (webRef.value !== view) webRef.value = view }
@@ -284,8 +367,10 @@ fun BrowserScreen(
                 HomeLanding(
                     isShadow = isShadow,
                     selectedProvider = provider,
+                    blockingEnabled = blockingEnabled,
+                    ruleCount = blocklist.ruleCount,
                     onSelectProvider = {
-                        provider = it
+                        providerId = it.id
                         prefs.edit().putString("search_provider", it.id).apply()
                     },
                     onSearch = { navigate(it) }
@@ -334,6 +419,8 @@ fun BrowserScreen(
 private fun HomeLanding(
     isShadow: Boolean,
     selectedProvider: SearchProvider,
+    blockingEnabled: Boolean,
+    ruleCount: Int,
     onSelectProvider: (SearchProvider) -> Unit,
     onSearch: (String) -> Unit
 ) {
@@ -397,7 +484,11 @@ private fun HomeLanding(
             Box(Modifier.size(7.dp).clip(CircleShape).background(AnkRed))
             Spacer(Modifier.width(8.dp))
             Text(
-                "El bloqueo avanzado de anuncios y rastreadores queda pendiente; no se muestra como activo.",
+                if (blockingEnabled) {
+                    "El escudo filtra solicitudes a dominios publicitarios y de seguimiento conocidos ($ruleCount reglas). Algunos anuncios pueden pasar si comparten servidor con la página."
+                } else {
+                    "El escudo está desactivado. Puedes activarlo desde la barra superior del navegador."
+                },
                 color = AnkMuted,
                 fontSize = 11.sp,
                 lineHeight = 16.sp
