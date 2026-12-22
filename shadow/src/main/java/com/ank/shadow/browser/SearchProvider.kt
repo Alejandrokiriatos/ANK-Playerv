@@ -29,8 +29,11 @@ object BrowserAddressResolver {
         val value = input.trim()
         if (value.isEmpty()) return null
 
-        val hasScheme = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(value)
-        if (hasScheme) return value
+        val explicitScheme = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*)://").find(value)
+        if (explicitScheme != null) {
+            val scheme = explicitScheme.groupValues[1].lowercase()
+            return if (scheme == "http" || scheme == "https") value else provider.searchUrl(value)
+        }
 
         val looksLikeHost = !value.any(Char::isWhitespace) &&
             (value.contains('.') || value.startsWith("localhost", ignoreCase = true))
