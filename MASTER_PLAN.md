@@ -550,13 +550,13 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 - [x] Añadir pruebas unitarias del resolvedor de direcciones y la codificación de búsquedas.
 - [x] Workflow CI ampliado para probar ambos módulos y compilar los dos APK debug; GitHub Actions Run 51063412155 completó las pruebas JVM y `assembleDebug` con éxito.
 - [~] Escudo inicial de anuncios/rastreadores por dominio integrado en WebView: reglas locales sin conexión, interruptor activo por defecto, contador de solicitudes bloqueadas y actualización manual de la lista StevenBlack (MIT). Añadidos parser y tests; falta validar compilación, compatibilidad de sitios y rendimiento en dispositivo.
-- [ ] Pestañas múltiples, marcadores, historial configurable, descargas y permisos web explícitos.
+- [~] Pestañas múltiples básicas: abrir hasta 8, cambiar entre pestañas, cerrar y conservar la URL de cada una; al cambiar se vuelve a cargar la página y todavía no se conserva el historial de navegación individual. Marcadores, historial configurable, descargas y permisos web explícitos siguen pendientes.
 - [ ] Pruebas visuales y funcionales en dispositivo Android real, incluido el cierre/limpieza de Sombra, persistencia al rotar y comportamiento del escudo.
 - [ ] Medir tamaño final, RAM, consumo y rendimiento en teléfono de gama baja/media.
 
 **Límites declarados:** el escudo filtra solicitudes a dominios conocidos de anuncios y rastreadores; no elimina elementos visuales y puede dejar pasar anuncios servidos desde el mismo dominio que la página. La actualización de listas es manual. Sombra elimina datos del perfil WebView al cerrar y al iniciar una sesión nueva; no garantiza borrado forense del almacenamiento físico ni anonimato frente a IP, fingerprinting o vigilancia de red.
 
-**Estado:** la base inicial de ANK Shadow cuenta con CI aprobado y APK debug verificados. El escudo y la corrección de restauración de página/rotación están en la rama, commit `8ff81926dd8dc1f36ce5043781c7b44333e8d212`; el CI de ese commit aún no ha concluido. No hay APK actualizado verificado para esta iteración. La validación física sigue pendiente.
+**Estado:** la base, el escudo por dominios y la restauración de página/rotación cuentan con CI aprobado. El run 51066233649 (commit `607161a9fa460da0f1baf553de8dc000a18fe306`) ejecutó pruebas JVM, compiló ambos APK y publicó el artefacto. El ZIP y ambos APK se descargaron y verificaron; la prueba física en Android sigue pendiente.
 
 ## 10. Bitácora de ANK Shadow
 
@@ -564,14 +564,15 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 |---|---|---|---|
 | 22-12-2026 | 0.1.0 / `feature/ank-shadow-foundation` | Módulo independiente, Compose/WebView, cinco buscadores, perfiles Normal/Sombra y primera base funcional | [x] Run 51063412155: pruebas JVM y APKs de la base inicial verificados. Prueba física pendiente |
 | 22-12-2026 | commit `8f8ca76a` → corrección `8ff8192` | Escudo por dominios con lista StevenBlack MIT, reglas offline, actualización manual, interruptor/contador; tests nuevos; restauración URL y conservación de sesión Sombra al rotar | [~] Primer CI detectó import y padding inválidos; corregidos en `8ff8192`. Validación del commit posterior pendiente |
-| 22-12-2026 | CI de ANK Shadow | Evitar compilaciones duplicadas por cada push de la rama y por el evento PR; la rama feature se valida mediante el workflow del PR, main conserva el build por push | [~] Cambio aplicado en `.github/workflows/android.yml`; pendiente comprobar el nuevo run y la publicación de APKs |
+| 22-12-2026 | CI de ANK Shadow | Evitar compilaciones duplicadas por cada push de la rama y por el evento PR; la rama feature se valida mediante el workflow del PR, main conserva el build por push | [x] Run 51066233649 aprobado; artefacto publicado y verificado |
 
 
 ### Evidencia de compilación y artefactos (22-12-2026)
 
 - GitHub Actions: [Run 51063412155 — base inicial](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/51063412155) — [x] finalizado correctamente.
-- Iteración del escudo: commit `8ff81926dd8dc1f36ce5043781c7b44333e8d212`; los runs duplicados 51065444959 y 51065459614 fueron cancelados al avanzar el commit/documentación. Los runs del commit `d4127db` también se iniciaron en paralelo; el workflow se ajustó para que las ramas feature se validen por el PR y no disparen un segundo build por push. Pendiente comprobar el nuevo run.
-- Artefacto: `ank-android-debug-apks` (24,679,064 bytes), SHA-256 ZIP `7a8ec914d9c350e05db0df19dc08699c5fec235b32d7def84850a8fafed2b215`.
-- ANK Shadow debug APK: 28,191,209 bytes; SHA-256 `48d68315d8f99d72271b0d148523c5942306a13df417727805127c6714bc386e`.
-- ANK Player debug APK: 15,497,588 bytes; SHA-256 `013c0f176310b6e7c4587310c8427b2cbaada1f8e962df5b4189e2395a99b473`.
-- Ambos APK se extrajeron del ZIP sin errores. No se ha probado instalación ni navegación en un dispositivo físico.
+- Iteración del escudo y restauración de página/rotación: commit `8ff81926dd8dc1f36ce5043781c7b44333e8d212`; la ejecución final consolidada y la deduplicación de CI quedaron en el commit `607161a9fa460da0f1baf553de8dc000a18fe306`. [Run 51066233649](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/51066233649): [x] pruebas JVM, compilación de ambos APK y publicación del artefacto completadas correctamente.
+- Artefacto actualizado `ank-android-debug-apks` (24,696,568 bytes), SHA-256 ZIP `136b3450a79325e59033226d5d7b9cbefaba2848a91c7285c82b9b2e5e041ea6`; ZIP íntegro y ambos APK extraídos y comprobados.
+- ANK Shadow debug APK actualizado: 28,225,025 bytes; SHA-256 `040e729b7922ccbd5bcf023e1453d09874c3a872df6c51d6f843d1d267c08e2d`.
+- ANK Player debug APK actualizado: 15,497,587 bytes; SHA-256 `96b4d1c3da3e44bfc34352499699f04f210b5fc509b76e24611e9d519fcd6dc0`.
+- Ambos APK se extrajeron del ZIP sin errores; se comprobó la estructura ZIP de cada APK. No se ha probado instalación ni navegación en un dispositivo físico.
+- La interfaz de pestañas básica se añadió en el commit `4f451ee8cf0389918ba5e2505f534e1b761608b4`; su validación de CI está pendiente.
