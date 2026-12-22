@@ -1,7 +1,6 @@
 package com.ank.shadow.browser
 
 import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.listSaver
 
 /** Lightweight tab metadata. ANK Shadow currently uses one WebView, so switching tabs reloads the saved URL. */
 data class BrowserTab(
@@ -49,7 +48,7 @@ data class BrowserTabsState(
     companion object {
         const val MAX_TABS = 8
 
-        val Saver: Saver<BrowserTabsState, List<String>> = listSaver(
+        val Saver: Saver<BrowserTabsState, List<String>> = Saver(
             save = { state ->
                 listOf(state.activeTabId) + state.tabs.flatMap { listOf(it.id, it.url) }
             },
@@ -57,7 +56,7 @@ data class BrowserTabsState(
                 val restoredTabs = saved.drop(1)
                     .chunked(2)
                     .filter { it.size == 2 }
-                    .map { BrowserTab(it[0], it[1]) }
+                    .map { pair -> BrowserTab(pair[0], pair[1]) }
                     .ifEmpty { listOf(BrowserTab("tab-1")) }
                 val activeId = restoredTabs.firstOrNull { it.id == saved.firstOrNull() }?.id
                     ?: restoredTabs.first().id
