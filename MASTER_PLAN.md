@@ -563,13 +563,14 @@ ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player
 | Fecha | Versión/rama | Trabajo | Estado |
 |---|---|---|---|
 | 22-12-2026 | 0.1.0 / `feature/ank-shadow-foundation` | Módulo independiente, Compose/WebView, cinco buscadores, perfiles Normal/Sombra y primera base funcional | [x] Run 51063412155: pruebas JVM y APKs de la base inicial verificados. Prueba física pendiente |
-| 22-12-2026 | commit `8f8ca76a` → corrección `8ff8192` | Escudo por dominios con lista StevenBlack MIT, reglas offline, actualización manual, interruptor/contador; tests nuevos; restauración URL y conservación de sesión Sombra al rotar | [~] Primer CI detectó import y padding inválidos; corregidos en `8ff8192`. Runs 51065444959 (push) y 51065459614 (PR) siguen activos; sin APK nuevo verificado |
+| 22-12-2026 | commit `8f8ca76a` → corrección `8ff8192` | Escudo por dominios con lista StevenBlack MIT, reglas offline, actualización manual, interruptor/contador; tests nuevos; restauración URL y conservación de sesión Sombra al rotar | [~] Primer CI detectó import y padding inválidos; corregidos en `8ff8192`. Validación del commit posterior pendiente |
+| 22-12-2026 | CI de ANK Shadow | Evitar compilaciones duplicadas por cada push de la rama y por el evento PR; la rama feature se valida mediante el workflow del PR, main conserva el build por push | [~] Cambio aplicado en `.github/workflows/android.yml`; pendiente comprobar el nuevo run y la publicación de APKs |
 
 
 ### Evidencia de compilación y artefactos (22-12-2026)
 
 - GitHub Actions: [Run 51063412155 — base inicial](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/51063412155) — [x] finalizado correctamente.
-- Iteración del escudo: commit `8ff81926dd8dc1f36ce5043781c7b44333e8d212`; [Run 51065444959 — push](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/51065444959) y [Run 51065459614 — PR](https://github.com/Alejandrokiriatos/ANK-Playerv/actions/runs/51065459614) están en ejecución. El primer intento del commit previo falló por dos errores de integración detectados y corregidos; todavía no hay build final ni APK actualizado para entregar.
+- Iteración del escudo: commit `8ff81926dd8dc1f36ce5043781c7b44333e8d212`; los runs duplicados 51065444959 y 51065459614 fueron cancelados al avanzar el commit/documentación. Los runs del commit `d4127db` también se iniciaron en paralelo; el workflow se ajustó para que las ramas feature se validen por el PR y no disparen un segundo build por push. Pendiente comprobar el nuevo run.
 - Artefacto: `ank-android-debug-apks` (24,679,064 bytes), SHA-256 ZIP `7a8ec914d9c350e05db0df19dc08699c5fec235b32d7def84850a8fafed2b215`.
 - ANK Shadow debug APK: 28,191,209 bytes; SHA-256 `48d68315d8f99d72271b0d148523c5942306a13df417727805127c6714bc386e`.
 - ANK Player debug APK: 15,497,588 bytes; SHA-256 `013c0f176310b6e7c4587310c8427b2cbaada1f8e962df5b4189e2395a99b473`.

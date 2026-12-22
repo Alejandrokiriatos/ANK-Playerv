@@ -1,14 +1,13 @@
 name: Android app builds
 
 concurrency:
-  group: ank-android-${{ github.ref }}
+  group: ank-android-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 on:
   push:
     branches:
       - main
-      - 'feature/ank-shadow-*'
   pull_request:
     branches: [ main ]
   workflow_dispatch:
