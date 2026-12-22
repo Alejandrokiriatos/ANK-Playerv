@@ -212,6 +212,7 @@ fun BrowserScreen(
                             allowFileAccess = false
                             allowContentAccess = false
                             javaScriptCanOpenWindowsAutomatically = false
+                            supportMultipleWindows = false
                             mediaPlaybackRequiresUserGesture = true
                             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                             cacheMode = WebSettings.LOAD_DEFAULT
@@ -219,7 +220,6 @@ fun BrowserScreen(
                             setGeolocationEnabled(false)
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) safeBrowsingEnabled = true
                         }
-                        setSupportMultipleWindows(false)
                         CookieManager.getInstance().setAcceptCookie(true)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
 
