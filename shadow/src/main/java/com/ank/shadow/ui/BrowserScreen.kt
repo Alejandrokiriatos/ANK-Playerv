@@ -150,7 +150,17 @@ fun BrowserScreen(
     fun closeTab(id: String) {
         if (tabs.size == 1) {
             tabUrls[id] = ""
-            if (id == activeTabId) goHome()
+            if (id == activeTabId) {
+                address = ""
+                currentUrl = ""
+                pageError = null
+                loading = false
+                progress = 0
+                showHome = true
+                canBack = false
+                canForward = false
+                webRef.value?.loadUrl("about:blank")
+            }
             return
         }
         val index = tabs.indexOf(id)
