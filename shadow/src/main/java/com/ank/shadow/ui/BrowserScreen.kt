@@ -64,6 +64,9 @@ fun BrowserScreen(
     var providerMenu by remember { mutableStateOf(false) }
     var address by rememberSaveable { mutableStateOf("") }
     var currentUrl by rememberSaveable { mutableStateOf("") }
+    var tabs by rememberSaveable { mutableStateOf(listOf("tab-1")) }
+    var activeTabId by rememberSaveable { mutableStateOf("tab-1") }
+    val tabUrls = remember { mutableStateMapOf("tab-1" to "") }
     var showHome by rememberSaveable { mutableStateOf(true) }
     var loading by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
@@ -106,14 +109,74 @@ fun BrowserScreen(
         val target = BrowserAddressResolver.resolve(value, provider) ?: return
         address = target
         currentUrl = target
+        tabUrls[activeTabId] = target
         pageError = null
         showHome = false
         webRef.value?.loadUrl(target)
     }
 
+    fun openTab() {
+        if (tabs.size >= 8) return
+        val id = "tab-${(tabs.mapNotNull { it.removePrefix("tab-").toIntOrNull() }.maxOrNull() ?: 0) + 1}"
+        tabs = tabs + id
+        activeTabId = id
+        tabUrls[id] = ""
+        address = ""
+        currentUrl = ""
+        pageError = null
+        loading = false
+        progress = 0
+        showHome = true
+        canBack = false
+        canForward = false
+        webRef.value?.loadUrl("about:blank")
+    }
+
+    fun selectTab(id: String) {
+        if (id == activeTabId) return
+        activeTabId = id
+        val url = tabUrls[id].orEmpty()
+        currentUrl = url
+        address = url
+        showHome = url.isBlank()
+        pageError = null
+        loading = false
+        progress = 0
+        canBack = false
+        canForward = false
+        webRef.value?.loadUrl(url.ifBlank { "about:blank" })
+    }
+
+    fun closeTab(id: String) {
+        if (tabs.size == 1) {
+            tabUrls[id] = ""
+            if (id == activeTabId) goHome()
+            return
+        }
+        val index = tabs.indexOf(id)
+        val nextTabs = tabs.filterNot { it == id }
+        tabs = nextTabs
+        tabUrls.remove(id)
+        if (id == activeTabId) {
+            val next = nextTabs[(index - 1).coerceAtLeast(0).coerceAtMost(nextTabs.lastIndex)]
+            activeTabId = next
+            val url = tabUrls[next].orEmpty()
+            currentUrl = url
+            address = url
+            showHome = url.isBlank()
+            pageError = null
+            loading = false
+            progress = 0
+            canBack = false
+            canForward = false
+            webRef.value?.loadUrl(url.ifBlank { "about:blank" })
+        }
+    }
+
     fun goHome() {
         address = ""
         currentUrl = ""
+        tabUrls[activeTabId] = ""
         pageError = null
         loading = false
         progress = 0
@@ -176,6 +239,32 @@ fun BrowserScreen(
                 TextButton(onClick = onOpenShadow) {
                     Text("SOMBRA", color = AnkRed, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 1.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEachIndexed { index, id ->
+                val selected = id == activeTabId
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (selected) AnkPaleBlue else AnkCanvas,
+                    modifier = Modifier.padding(end = 5.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { selectTab(id) }, contentPadding = PaddingValues(horizontal = 9.dp, vertical = 0.dp)) {
+                            Text("Pestaña ${index + 1}", color = if (selected) AnkBlue else AnkMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        TextButton(onClick = { closeTab(id) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                            Text("×", color = AnkRed, fontSize = 15.sp)
+                        }
+                    }
+                }
+            }
+            TextButton(onClick = { openTab() }, enabled = tabs.size < 8, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text("+", color = AnkRed, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -310,6 +399,7 @@ fun BrowserScreen(
                                 super.onPageStarted(view, url, favicon)
                                 if (!url.isNullOrBlank() && url != "about:blank") {
                                     currentUrl = url
+                                    tabUrls[activeTabId] = url
                                     address = url
                                     showHome = false
                                     pageError = null
@@ -324,6 +414,7 @@ fun BrowserScreen(
                                 progress = 100
                                 blockedCount = blockedRequests.get()
                                 currentUrl = view?.url?.takeIf { it != "about:blank" }.orEmpty()
+                                tabUrls[activeTabId] = currentUrl
                                 address = currentUrl
                                 refreshNavigation(this@apply)
                             }
