@@ -1,68 +1,49 @@
-# ANK Player
+# ANK Android — Player + Shadow
 
-> **Mandatory project workflow:** before making any repository change, read the complete [MASTER_PLAN.md](MASTER_PLAN.md). Update its checkboxes and change log with every completed task. See [AGENTS.md](AGENTS.md) for the required workflow.
+Este repositorio contiene dos aplicaciones Android independientes bajo la marca ANK. Cada una tiene su propio módulo e identificador de paquete para que sus instalaciones y actualizaciones no se mezclen.
 
-ANK Player is an Android-first local video player built with Kotlin, Jetpack Compose and AndroidX Media3.
+## Aplicaciones
 
-## Project identity
+### ANK Player
+Reproductor Android local basado en Kotlin, Jetpack Compose y AndroidX Media3.
 
-- App name: ANK Player
-- Android application ID: `com.ank.player`
-- Development version: 0.4.2
-- Minimum Android version: Android 6.0 (API 23)
+- Application ID: `com.ank.player`
+- Versión de referencia: 0.4.6
+- Android mínimo: 6.0 (API 23)
+- Reproducción local, biblioteca por carpetas, subtítulos y controles propios.
+- Sin publicidad; la biblioteca y la reproducción local no dependen de internet.
 
-## Implemented foundation
+El identificador `com.ank.player` se conserva para no romper sus actualizaciones.
 
-- Open local video files through Android's Storage Access Framework.
-- Full-screen playback powered by AndroidX Media3 / ExoPlayer.
-- MediaSessionService playback with system media notification and lock-screen controls.
-- Playback position is saved while playing and immediately when paused; completed videos clear their saved position.
-- Resume prompt when reopening a video with saved progress.
-- Double-tap seeking and vertical brightness / media-volume gestures.
-- Video display modes: fit, zoom to fill and stretch to fill.
-- Built-in audio-track and embedded-subtitle selection.
-- External subtitles: SRT, WebVTT, SSA and TTML.
-- Device video library built from MediaStore, grouped by the original relative folder path.
-- Folder-first library, two-column folder grid, search, sorting and manual rescan.
-- Library search matches both folder names and video names.
-- Folder selection, current tab, search and sorting survive screen recreation.
-- Bounded in-memory thumbnail cache with direct frame extraction fallback.
-- Android 14+ selected-video permission support.
-- Receives video files from Android open/share intents, including when the app is already running.
-- First-launch welcome dialog appears once and can be dismissed.
+### ANK Shadow
+Navegador Android en desarrollo, basado en Kotlin, Jetpack Compose y Android System WebView (Chromium).
 
-## Storage access
+- Application ID: `com.ank.shadow`
+- Versión inicial: 0.1.0
+- Android mínimo: 9.0 (API 28)
+- Buscadores seleccionables: Google, Bing, DuckDuckGo, Brave Search y Startpage.
+- Perfil Normal: conserva cookies para mantener las sesiones de los sitios.
+- Perfil Sombra: proceso y directorio de datos WebView separados; se limpian cookies, caché y almacenamiento web al cerrar y también al iniciar una nueva sesión.
+- Cookies de terceros desactivadas, Safe Browsing habilitado cuando está disponible, acceso a archivos locales y contenido mixto bloqueados.
 
-The library requests the platform's video media permission at runtime. On Android 13 and later this uses `READ_MEDIA_VIDEO`; Android 14 and later also handles selected-video access. On Android 12 and earlier it uses `READ_EXTERNAL_STORAGE`.
+**Límites de esta primera base:** todavía no incluye bloqueo completo de anuncios/rastreadores, pestañas múltiples, historial persistente, marcadores ni gestor de descargas. No se anuncia anonimato ni protección absoluta frente a fingerprinting. La limpieza de Sombra es una medida de privacidad del perfil WebView, no una garantía de borrado forense del almacenamiento físico.
 
-The MediaStore-based library lists shared media indexed by Android. It does not bypass Android's private app-storage restrictions, such as inaccessible app-specific directories under `Android/data`. Files saved into public shared folders and indexed by Android can appear under their real relative folder path.
+## Estructura
+- `:app` — ANK Player (se conserva).
+- `:shadow` — ANK Shadow (aplicación independiente).
 
-## Build and tests
-
-The project uses Gradle 8.13, Android Gradle Plugin 8.13.2, JDK 17 and compile SDK 36.
-
-Run JVM regression tests and build the debug APK:
+## Compilación y pruebas
+El proyecto utiliza Gradle 8.13, Android Gradle Plugin 8.13.2, Kotlin 2.2.10, JDK 17 y compile SDK 36.
 
 ```bash
-gradle testDebugUnitTest assembleDebug
+gradle --no-daemon testDebugUnitTest assembleDebug
 ```
 
-APK output:
+Artefactos:
+- Player: `app/build/outputs/apk/debug/app-debug.apk`
+- Shadow: `shadow/build/outputs/apk/debug/shadow-debug.apk`
 
-```
-app/build/outputs/apk/debug/app-debug.apk
-```
+GitHub Actions prueba y compila ambos módulos en pushes a `main` o a ramas `feature/ank-shadow-*`, además de las solicitudes de integración a `main`.
 
-GitHub Actions runs the same build workflow and publishes the debug APK as an artifact.
-
-## Compatibility strategy
-
-The first playback engine is Media3. Actual file compatibility depends on the Android device's hardware/software decoders and enabled Media3 modules. Additional decoder engines will only be added after compatibility, license, APK-size and performance testing.
-
-## Signing and updates
-
-The application ID must remain `com.ank.player`. A private release keystore must be created and backed up before the first signed release. Never commit the keystore or its passwords to this repository. Every future release must use the same signing key to update an installed copy without uninstalling it.
-
-## Development status
-
-Version 0.4.2 refines the custom Compose player with vector-drawable controls, working seek/play/pause actions, a direct playback-speed picker, and brightness/volume slider synchronization with vertical gestures. Placeholder favorite/lock controls and non-functional previous/next actions were removed until their underlying features exist. The 0.4.1 CI failure caused by a missing generated-resource import was corrected in 0.4.2. Device testing is still required for portrait/landscape sizing, tap/double-tap interaction and slider behavior.
+## Firma y actualizaciones
+Las compilaciones debug son para pruebas. No hay keystore release incluido. Cada aplicación necesita una clave de firma privada y permanente antes de distribuir versiones release. Nunca se deben subir keystores ni contraseñas a GitHub.

@@ -527,3 +527,39 @@ No saltar fases por querer añadir muchas funciones. El orden se puede modificar
 - [Just+ Player — GitHub](https://github.com/just-plus-player/just-plus-player)
 - [Media3 — documentación oficial de Android](https://developer.android.com/media/media3)
 
+
+
+---
+
+## 9. ANK Shadow — aplicación independiente en el mismo repositorio
+
+ANK Shadow se desarrolla en el módulo `:shadow`, separado de `:app` (ANK Player). La separación conserva el identificador `com.ank.player` y evita sustituir la aplicación de vídeo.
+
+### Primera base técnica (rama `feature/ank-shadow-foundation`)
+
+- [x] Crear el módulo Android independiente `:shadow` con `applicationId = com.ank.shadow`.
+- [x] Mantener intacto el módulo `:app` y su identificador `com.ank.player`.
+- [x] Crear la interfaz inicial con Kotlin y Jetpack Compose, marca ANK y paleta blanca/azul con rojo de acento.
+- [x] Integrar Android System WebView (Chromium) para navegación básica.
+- [x] Añadir barra de direcciones que acepta URL o texto de búsqueda.
+- [x] Añadir Google, Bing, DuckDuckGo, Brave Search y Startpage como buscadores seleccionables.
+- [x] Añadir controles funcionales de atrás, adelante, inicio y recarga.
+- [x] Implementar perfil Normal con cookies y sin historial propio persistente de la aplicación.
+- [x] Implementar perfil Sombra en proceso y directorio de datos WebView separados, con limpieza de cookies, caché y almacenamiento web al cerrar y al iniciar otra sesión.
+- [x] Desactivar cookies de terceros; restringir acceso a archivos/contenido local y contenido mixto; mantener Safe Browsing activo cuando el sistema lo soporte.
+- [x] Añadir pruebas unitarias del resolvedor de direcciones y la codificación de búsquedas.
+- [~] Workflow CI ampliado para probar y compilar ambos APK; pendiente resultado de la primera ejecución en esta rama.
+- [ ] Bloqueador mantenible de anuncios y rastreadores con listas revisadas, reglas de actualización y pruebas de compatibilidad.
+- [ ] Pestañas múltiples, marcadores, historial configurable, descargas y permisos web explícitos.
+- [ ] Pruebas visuales y funcionales en dispositivo Android real, incluido el cierre/limpieza de Sombra.
+- [ ] Medir tamaño final, RAM, consumo y rendimiento en teléfono de gama baja/media.
+
+**Límites declarados:** el bloqueo avanzado de anuncios/rastreadores todavía no está implementado. Sombra elimina datos del perfil WebView al cerrar y al volver a abrir; no garantiza borrado forense del almacenamiento físico ni anonimato frente a IP, fingerprinting o vigilancia de red.
+
+**Estado:** primera base de código añadida en `feature/ank-shadow-foundation`; compilación CI y pruebas físicas todavía no verificadas.
+
+## 10. Bitácora de ANK Shadow
+
+| Fecha | Versión/rama | Trabajo | Estado |
+|---|---|---|---|
+| 22-12-2026 | 0.1.0 / `feature/ank-shadow-foundation` | Módulo Android independiente, interfaz Compose, WebView, cinco buscadores, perfiles Normal/Sombra, limpieza del perfil privado y pruebas unitarias iniciales | [~] Código integrado; CI y prueba física pendientes |

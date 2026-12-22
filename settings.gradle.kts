@@ -14,5 +14,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ANK-Player"
+rootProject.name = "ANK-Android"
 include(":app")
+include(":shadow")
