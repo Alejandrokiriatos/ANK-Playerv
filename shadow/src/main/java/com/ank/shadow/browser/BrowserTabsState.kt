@@ -49,7 +49,7 @@ data class BrowserTabsState(
     companion object {
         const val MAX_TABS = 8
 
-        val Saver: Saver<BrowserTabsState, out Any> = listSaver(
+        val Saver: Saver<BrowserTabsState, List<String>> = listSaver(
             save = { state ->
                 listOf(state.activeTabId) + state.tabs.flatMap { listOf(it.id, it.url) }
             },
